@@ -2840,6 +2840,29 @@ body.mode-free .toast-pill {
     padding: 12px 14px;
     border: 1px solid var(--line);
   }
+  .mode-free .fm-import-multi-entry .fm-import-check {
+    container: multi-import-check / inline-size;
+  }
+  .mode-free .fm-import-multi-entry .fm-import-check dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+  }
+  .mode-free .fm-import-multi-entry .fm-import-check dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .mode-free .fm-import-multi-entry .fm-import-check dd {
+    text-align: start;
+  }
+  .mode-free .fm-import-multi-entry .fm-import-pay {
+    padding-block-end: 0;
+    border-block-end: 0;
+  }
+  @container multi-import-check (min-width: 640px) {
+    .mode-free .fm-import-multi-entry .fm-import-check dl {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
 }
 
 .mode-free .fm-analysis-job-switch {
