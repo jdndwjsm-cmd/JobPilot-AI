@@ -1,0 +1,40 @@
+/* Keep the execution steps above the scrim and below the story card.
+   The spotlight still owns only the stable right-hand anchor. */
+body:has(.director-story-card[data-step="analysis-running"]):has([data-pipeline-stage]:not([data-pipeline-stage="0"])) {
+  #director-root {
+    position: absolute;
+    z-index: auto;
+  }
+
+  [data-pipeline-stage]:not([data-pipeline-stage="0"]) {
+    position: relative;
+    z-index: 76;
+  }
+}
+
+/* The mobile spotlight scrolls to the configuration card. Fit the three
+   labels in the space above that card, with descriptions available to AT. */
+@media (max-width: 760px) {
+  body:has(.director-story-card[data-step^="analysis-"]) [data-pipeline-stage] {
+    padding: 8px;
+
+    .pipeline-head { margin-bottom: 4px; }
+    .pipeline-steps { gap: 3px; }
+    .pipe-step {
+      grid-template-columns: 24px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 5px;
+    }
+    .pipe-num { width: 24px; height: 22px; }
+    .pipe-body strong { font-size: 13px; }
+    .pipe-body p {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}

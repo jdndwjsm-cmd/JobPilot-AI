@@ -1,0 +1,15 @@
+*
+!requirements-stage05a.txt
+!app/
+!app/**
+!core/
+!core/**
+!adapters/
+!adapters/**
+!profile_policy/
+!profile_policy/**
+!ui/
+!ui/static/
+!ui/static/**
+**/__pycache__/
+**/*.pyc

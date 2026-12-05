@@ -1,0 +1,90 @@
+{
+  "version": "general-release-2",
+  "status": "approved",
+  "prompt_version": "mock-extraction-1",
+  "engine_version": "release-r2_5-rules-1",
+  "semantics": "评价岗位原文的信息透明度。个人适配、软硬条件分层、硬门槛、注入隔离与行动另行确定性判断。",
+  "dimensions": [
+    {
+      "key": "duties",
+      "name": "职责明确度",
+      "weight": 40,
+      "anchors": {
+        "responsibility": [
+          24,
+          32
+        ],
+        "deliverable": [
+          34,
+          40
+        ]
+      },
+      "evidence": "岗位职责或明确交付物逐字锚定，复合职责按精确原文子区间分别验证"
+    },
+    {
+      "key": "compensation",
+      "name": "薪资可判断性",
+      "weight": 25,
+      "anchors": {
+        "negotiable": [
+          5,
+          10
+        ],
+        "stated_pay": [
+          15,
+          20
+        ],
+        "monthly_pay": [
+          21,
+          25
+        ]
+      },
+      "evidence": "JD 内薪资行逐字锚定，区间、周期、综合包及币种使用统一保守解析"
+    },
+    {
+      "key": "schedule",
+      "name": "工作条件透明度",
+      "weight": 20,
+      "anchors": {
+        "schedule": [
+          13,
+          20
+        ],
+        "travel_required": [
+          8,
+          14
+        ],
+        "travel_not_required": [
+          13,
+          20
+        ]
+      },
+      "evidence": "工作制度与出差条件正交独立逐字锚定，区分偶尔出差与明确无需出差"
+    },
+    {
+      "key": "requirements",
+      "name": "筛选条件透明度",
+      "weight": 15,
+      "anchors": {
+        "mandatory": [
+          12,
+          15
+        ],
+        "preferred": [
+          8,
+          12
+        ],
+        "not_required": [
+          12,
+          15
+        ]
+      },
+      "evidence": "必需、优先或明确不限的任职条件逐字锚定，不篡改原文强制程度"
+    }
+  ],
+  "unknown": "无可证实事实、仅推断、歧义、结构化条件彼此矛盾或存在已隔离注入风险时，保守保留区间或待核实状态。",
+  "admission": "依据明确或用户确认的月薪、出差条件和确证必需缺口（含独立学历/学制/专业/年限/资质/硬技能）。惯例月薪推断与综合薪资不冒充保底月薪。存在已隔离注入时保留已确认 fail/skip，其他情况自动推荐不超过 hold。",
+  "fit": "独立核验学历层次、学制、第一学历、专业、学位、年限、资质及硬技能；严格同义词与迁移提示分离；仅确认纯通用软素质归入提示项，混合硬条件绝不降级。",
+  "action": "准入失败为 skip。准入或适配不明、或存在隔离安全警告且未确认失败时不超过 hold。准入通过后，适合且有明确职责且开放沟通为 advance。准入通过且选择性沟通或仅部分适配为 explore。",
+  "evidence": "优先逐字命中，支持复合条款的精确原文子区间拆分并保留原引文审计映射，禁止模糊匹配或篡改原文。"
+}

@@ -1,0 +1,90 @@
+{
+  "version": "general-release-1",
+  "status": "approved",
+  "prompt_version": "mock-extraction-1",
+  "engine_version": "release-r2-rules-1",
+  "semantics": "评价岗位原文的信息透明度。个人适配、硬门槛与行动另行判断。",
+  "dimensions": [
+    {
+      "key": "duties",
+      "name": "职责明确度",
+      "weight": 40,
+      "anchors": {
+        "responsibility": [
+          24,
+          32
+        ],
+        "deliverable": [
+          34,
+          40
+        ]
+      },
+      "evidence": "岗位职责或明确交付物逐字锚定"
+    },
+    {
+      "key": "compensation",
+      "name": "薪资可判断性",
+      "weight": 25,
+      "anchors": {
+        "negotiable": [
+          5,
+          10
+        ],
+        "stated_pay": [
+          15,
+          20
+        ],
+        "monthly_pay": [
+          21,
+          25
+        ]
+      },
+      "evidence": "JD 内薪资行逐字锚定，区间及周期使用统一解析"
+    },
+    {
+      "key": "schedule",
+      "name": "工作条件透明度",
+      "weight": 20,
+      "anchors": {
+        "schedule": [
+          13,
+          20
+        ],
+        "travel_required": [
+          8,
+          14
+        ],
+        "travel_not_required": [
+          13,
+          20
+        ]
+      },
+      "evidence": "工作制度、出差要求或明确否定逐字锚定"
+    },
+    {
+      "key": "requirements",
+      "name": "筛选条件透明度",
+      "weight": 15,
+      "anchors": {
+        "mandatory": [
+          12,
+          15
+        ],
+        "preferred": [
+          8,
+          12
+        ],
+        "not_required": [
+          12,
+          15
+        ]
+      },
+      "evidence": "必需、优先或明确不限的任职条件逐字锚定"
+    }
+  ],
+  "unknown": "无可证实事实、仅推断、歧义、结构化条件彼此矛盾时，为该维度保留 0 至权重的区间。",
+  "admission": "依据明确或用户确认的月薪、出差条件和确证必需缺口。惯例月薪推断仅供参考。",
+  "fit": "核实年限、学历、技能及资质。普通软性要求和优先条件仅提示。重要未知及冲突保留待核对。",
+  "action": "准入失败为 skip。准入或适配不明为 hold。准入通过后，适合且有明确职责且开放沟通为 advance。准入通过且选择性沟通或仅部分适配为 explore。",
+  "evidence": "优先逐字命中。允许唯一可逆布局回标，保留原文和提交引文。"
+}

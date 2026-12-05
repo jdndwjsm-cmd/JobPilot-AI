@@ -1,0 +1,9 @@
+[project]
+name = "jobpilot-ai"
+version = "0.0.1a2"
+requires-python = ">=3.12,<3.13"
+dependencies = ["pydantic==2.14.2", "fastapi==0.165.0", "uvicorn==0.54.0"]
+
+[tool.jobpilot]
+architecture = "Python + FastAPI + SQLite modular monolith"
+release_enabled = false

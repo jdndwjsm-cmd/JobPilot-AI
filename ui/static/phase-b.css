@@ -1,0 +1,87 @@
+.first-visit .hero-content h1 {
+  display: block;
+  font-size: clamp(32px, 3.15vw, 49px);
+}
+
+@media (min-width: 1024px) {
+  .first-visit .home-hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .first-visit .hero-content h1 { white-space: nowrap; }
+}
+
+.tutorial-paper {
+  --paper-serif: "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  width: min(calc(100% - 28px), 930px);
+  max-height: calc(100dvh - 32px);
+  padding: clamp(22px, 4vw, 48px);
+  border: 1px solid #e5daca;
+  border-radius: 16px;
+  background: #fffdf7;
+  color: #20392e;
+  box-shadow: 0 22px 68px #13291d38;
+  overscroll-behavior: contain;
+  animation: tutorial-paper-in 230ms cubic-bezier(.2,.72,.24,1) both;
+}
+.tutorial-paper::backdrop { background: #182b2294; transition: opacity 115ms ease; }
+.tutorial-paper.is-exiting::backdrop { opacity: 0; }
+.tutorial-paper h2 { margin: 0 0 .5em; font: 700 clamp(26px, 3.35vw, 44px)/1.22 var(--paper-serif); }
+.tutorial-opening-steps { list-style: none; margin: 26px 0; padding: 0; }
+.tutorial-opening-steps li {
+  display: grid;
+  grid-template-columns: 2rem minmax(6em, auto) minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid #e8ded0;
+}
+.tutorial-opening-steps li > span, .rail-tour li > span { color: #8a6425; font-variant-numeric: tabular-nums; }
+.tutorial-opening-steps small { color: #4b5e50; }
+.tutorial-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.tutorial-results > div { background: #f5f1e7; border-radius: 10px; padding: 14px; }
+.tutorial-results dd { margin: 6px 0; font-size: 20px; font-weight: 680; }
+.tutorial-quote { margin: 24px 0; padding: 16px; background: #f5f1e7; border-radius: 10px; }
+.tutorial-error { color: #8e2e23; }
+@keyframes tutorial-paper-in {
+  from { opacity: .7; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.rail-tour:not([hidden]) { list-style: none; margin: auto 0 18px; padding: 6px; }
+.rail-tour li { padding: 6px 8px; border-radius: 7px; font-size: 13px; }
+.rail-tour li > span { margin-right: 7px; }
+.rail-tour li[aria-current="step"] { background: #ede4cf; color: #20392e; font-weight: 700; }
+.rail-tour li[data-done="true"] { color: #37644b; }
+.rail-compact .rail-tour li { font-size: 0; }
+.rail-compact .rail-tour li > span { margin: 0; font-size: 12px; }
+
+.director-spotlight-layer { position: fixed; inset: 0; z-index: 73; pointer-events: none; }
+.director-scrim-svg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.director-scrim-svg .scrim-backdrop { fill: #182b2270; }
+.aperture-frame { stroke: #deb463; stroke-width: 1.5; }
+.aperture-frame.frame-rail { stroke: none; }
+.aperture-frame.frame-2 { stroke: #7ec28d; stroke-width: 2; }
+.evidence-sightline { stroke: #deb463; stroke-width: 2.5; stroke-linecap: round; }
+.sightline-dot { fill: #deb463; stroke: #fffefa; stroke-width: 2; }
+.director-beacon { display: none; }
+#guide-host[data-director-mask] :is(.guide-aperture, .guide-context-mask) { visibility: hidden; }
+body:has(dialog[open], :popover-open) .director-spotlight-layer { visibility: hidden; }
+.chat-draft-stage { display: grid; min-width: 0; gap: 8px; scroll-margin: 80px 0 110px; }
+.chat-draft-stage:not(:has(:is(.compose-editor:not([hidden]), .chat-cited))) { display: none; }
+.chat-draft-stage blockquote { margin: 8px 0; padding: 8px 12px; background: #f5f1e7; border-radius: 8px; }
+.fact-edit[open] { flex: 1 0 100%; }
+.fact-edit form { margin-block: 10px; }
+.evidence-card:has([data-evidence-start]) { cursor: pointer; }
+.job-detail mark.is-target { scroll-margin-block: 100px; }
+body:has(.director-spotlight-layer) .detail-frame > .decision-bar,
+body:has(.director-spotlight-layer) #guide-host[data-guide-docked] {
+  z-index: 74;
+}
+
+@media (max-width: 700px) {
+  .tutorial-opening-steps li { grid-template-columns: 1.7rem minmax(0, 1fr); }
+  .tutorial-opening-steps small { grid-column: 2; }
+  .tutorial-results { grid-template-columns: 1fr; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-paper { animation: none; }
+  .tutorial-paper::backdrop { transition: none; }
+}

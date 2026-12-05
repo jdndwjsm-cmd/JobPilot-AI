@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>JobPilot AI · 证据驱动求职工作台</title>
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/app.css">
+  <link rel="stylesheet" href="./styles/director.css">
+  <link rel="stylesheet" href="./styles/analysis-pipeline.css">
+  <link rel="stylesheet" href="./styles/free-mode.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">跳到正文</a>
+  <div id="app"></div>
+  <div id="director-root">
+    <div id="director-scrim-root" aria-hidden="true"></div>
+    <div id="director-ui-root" aria-live="polite"></div>
+  </div>
+  <div id="toast-root" aria-live="polite"></div>
+  <div id="announcement" class="sr" role="status" aria-live="polite"></div>
+  <script type="module" src="./src/main.mjs"></script>
+</body>
+</html>
