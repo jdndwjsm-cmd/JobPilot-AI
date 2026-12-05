@@ -12,20 +12,22 @@ function intersects(a, b, pad = 0) {
   );
 }
 
-function visibleRect(el, pad = 8, customTopBound = null) {
+function visibleRect(el, pad = 8, customTopBound = null, customBottomBound = null) {
   if (!el || !el.isConnected) return null;
-  return clipRect(el.getBoundingClientRect(), pad, customTopBound);
+  return clipRect(el.getBoundingClientRect(), pad, customTopBound, customBottomBound);
 }
 
-function clipRect(r, pad, customTopBound = null) {
+function clipRect(r, pad, customTopBound, customBottomBound) {
   if (r.width < 4 || r.height < 4) return null;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const topBound = customTopBound !== null ? customTopBound : (vw <= 760 ? 104 : 62);
+  const bottomBound = customBottomBound ?? vh - 6;
+  if (customBottomBound !== null && (r.bottom <= topBound || r.top >= bottomBound)) return null;
   const left = clamp(r.left - pad, 6, vw - 6);
-  const top = clamp(r.top - pad, topBound, vh - 6);
+  const top = clamp(r.top - pad, topBound, bottomBound);
   const right = clamp(r.right + pad, left + 4, vw - 6);
-  const bottom = clamp(r.bottom + pad, top + 4, vh - 6);
+  const bottom = clamp(r.bottom + pad, top + 4, bottomBound);
   if (right - left < 8 || bottom - top < 8) return null;
   return { left, top, right, bottom, width: right - left, height: bottom - top };
 }
@@ -91,6 +93,10 @@ export class SpotlightEngine {
     this.selectionCount = 0;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.boundSchedule = () => this.scheduleLayout();
+    this.mobileMedia = window.matchMedia('(max-width: 760px)');
+    this.dockObserver = new ResizeObserver(this.boundSchedule);
+    window.visualViewport?.addEventListener('resize', this.boundSchedule, { passive: true });
+    window.visualViewport?.addEventListener('scroll', this.boundSchedule, { passive: true });
 
     this.reducedMotion.addEventListener('change', this.boundSchedule);
     window.addEventListener('resize', this.boundSchedule, { passive: true });
@@ -160,6 +166,8 @@ export class SpotlightEngine {
 
   hide() {
     this.cancelPending();
+    this.dockObserver.disconnect();
+    this.uiRoot.style.removeProperty('--director-nav-clearance');
     this.hideBeacon();
     this.model = null;
     this.lastKey = '';
@@ -197,17 +205,37 @@ export class SpotlightEngine {
       || (model.scrollTarget ? document.querySelector(model.scrollTarget) : null)
       || primaryEl;
 
+    this.dockObserver.disconnect();
+    if (mobileViewport) {
+      for (const selector of ['.director-story-card', '.director-stage-pill', '.app-shell .mobile-nav']) {
+        const element = document.querySelector(selector);
+        if (element) this.dockObserver.observe(element);
+      }
+    } else {
+      this.uiRoot.style.removeProperty('--director-nav-clearance');
+      document.querySelector('.app-shell')?.style.removeProperty('--director-card-clearance');
+    }
+
     let initiatedScroll = false;
-    if (stepChanged && scrollEl && !model.skipAutoScroll) {
-      const mobile = window.innerWidth <= 760;
+    if (stepChanged && scrollEl && !model.skipAutoScroll && mobileViewport) {
+      const { top, bottom } = this.mobileReadingBounds();
       const r = scrollEl.getBoundingClientRect();
-      const topSafe = mobile ? 112 : 70;
-      const botSafe = mobile ? window.innerHeight * 0.46 : window.innerHeight - 92;
+      const fits = r.height <= bottom - top;
+      const delta = r.top < top || (!fits && r.top >= bottom)
+        ? r.top - top : fits && r.bottom > bottom ? r.bottom - bottom : 0;
+      if (Math.abs(delta) >= 1) {
+        initiatedScroll = true;
+        window.scrollBy({ top: delta, behavior: this.reducedMotion.matches ? 'instant' : 'smooth' });
+      }
+    } else if (stepChanged && scrollEl && !model.skipAutoScroll) {
+      const r = scrollEl.getBoundingClientRect();
+      const topSafe = 70;
+      const botSafe = window.innerHeight - 92;
       if (r.top < topSafe || r.bottom > botSafe) {
         initiatedScroll = true;
         const block = model.readingRegion
-          ? (r.height > botSafe - topSafe || mobile ? 'start' : 'center')
-          : (mobile ? 'start' : 'center');
+          ? (r.height > botSafe - topSafe ? 'start' : 'center')
+          : 'center';
         scrollEl.scrollIntoView({
           block,
           inline: 'nearest',
@@ -474,6 +502,33 @@ export class SpotlightEngine {
     card.dataset.placement = best.name;
   }
 
+  mobileReadingBounds() {
+    const shell = document.querySelector('.app-shell');
+    const nav = shell?.querySelector('.mobile-nav');
+    const navHeight = nav?.getBoundingClientRect().height || 0;
+    const navClearance = navHeight ? `${navHeight}px` : '';
+    if (this.uiRoot.style.getPropertyValue('--director-nav-clearance') !== navClearance) {
+      this.uiRoot.style.setProperty('--director-nav-clearance', navClearance);
+    }
+
+    const viewport = window.visualViewport;
+    const viewTop = viewport?.offsetTop ?? 0;
+    const viewBottom = viewTop + (viewport?.height ?? window.innerHeight);
+    const stage = this.uiRoot.querySelector('.director-stage-pill')?.getBoundingClientRect();
+    const tabs = shell?.querySelector('.mobile-detail-tabs')?.getBoundingClientRect();
+    const card = this.uiRoot.querySelector('.director-story-card')?.getBoundingClientRect();
+    const dockClearance = Math.ceil((card?.height ?? 0) + navHeight + 24);
+    const padding = `${dockClearance}px`;
+    if (shell && shell.style.getPropertyValue('--director-card-clearance') !== padding) {
+      shell.style.setProperty('--director-card-clearance', padding);
+    }
+    const stageBottom = Math.max(viewTop, stage?.bottom ?? 0);
+    const tabsBottom = tabs && tabs.top <= stageBottom + 12 ? tabs.bottom : 0;
+    const top = Math.max(stageBottom, tabsBottom) + 8;
+    const bottom = Math.min(viewBottom, card?.top ?? viewBottom) - 8;
+    return { top, bottom };
+  }
+
   measureGeometry() {
     if (!this.model || !this.svg) return;
     const primaryEl = this.model.target ? document.querySelector(this.model.target) : null;
@@ -483,10 +538,11 @@ export class SpotlightEngine {
       : null;
     const railStageEl = window.innerWidth > 760 ? document.querySelector('.rail-tour') : null;
 
-    const targetBox = primaryEl ? visibleRect(primaryEl, 8) : null;
+    const bounds = this.mobileMedia.matches ? this.mobileReadingBounds() : null;
+    const targetBox = visibleRect(primaryEl, 8, bounds?.top, bounds?.bottom);
     let hole1 = targetBox;
     if (regionEl && (primaryEl || this.model.allowTallRegion || this.model.readingRegion) && regionEl !== primaryEl) {
-      const regBox = visibleRect(regionEl, 10);
+      const regBox = visibleRect(regionEl, 10, bounds?.top, bounds?.bottom);
       if (this.model.readingRegion) {
         if (regBox) hole1 = regBox;
       } else {
@@ -496,8 +552,7 @@ export class SpotlightEngine {
         }
       }
     }
-    const readingTop = window.innerWidth <= 760 && this.model.id === 'detail-evidence' ? 152 : null;
-    const hole2 = visibleRect(secondaryEl, 10, readingTop);
+    const hole2 = visibleRect(secondaryEl, 10, bounds?.top, bounds?.bottom);
     const holeRail = railStageEl ? visibleRect(railStageEl, 4, 8) : null;
 
     // Sightline endpoints: exact active card -> exact JD mark (decoupled from whole-section hole1!)

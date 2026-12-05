@@ -684,12 +684,35 @@ function syncDirectorUI() {
     uiRoot.appendChild(storyCardEl);
   }
   const viewportMode = singleColumnDetail.matches ? 'm' : 'd';
-  const cardKey = `${step.id}|${viewportMode}`;
+  const phone = mobileViewport.matches;
+  const cardKey = `${step.id}|${phone ? 'phone' : viewportMode}`;
   const stepSwapped = Boolean(storyCardEl.dataset.stepKey && storyCardEl.dataset.stepKey !== cardKey);
   if (storyCardEl.dataset.stepKey !== cardKey) {
     storyCardEl.dataset.step = step.id;
     storyCardEl.dataset.stepKey = cardKey;
+    const previousToggle = storyCardEl.querySelector('.director-story-toggle');
+    const restoreFocus = phone && previousToggle === document.activeElement;
+    const expanded = phone && previousToggle?.getAttribute('aria-expanded') === 'true';
     storyCardEl.innerHTML = renderStoryCardInner(step);
+    storyCardEl.toggleAttribute('data-compact', phone && !expanded);
+    if (phone) {
+      const body = storyCardEl.querySelector('.story-card-body');
+      body.id = 'director-story-body';
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'btn subtle director-story-toggle';
+      toggle.setAttribute('aria-controls', body.id);
+      const syncToggle = open => {
+        toggle.textContent = open ? '收起' : '展开';
+        toggle.setAttribute('aria-label', open ? '收起引导说明' : '展开引导说明');
+        toggle.setAttribute('aria-expanded', String(open));
+        storyCardEl.toggleAttribute('data-compact', !open);
+      };
+      syncToggle(expanded);
+      toggle.addEventListener('click', () => syncToggle(toggle.getAttribute('aria-expanded') === 'false'));
+      storyCardEl.prepend(toggle);
+      if (restoreFocus) toggle.focus({ preventScroll: true });
+    }
     if (stepSwapped && !reducedMotion.matches) {
       const body = storyCardEl.querySelector('.story-card-body');
       if (body) {
@@ -703,7 +726,10 @@ function syncDirectorUI() {
   spotlight.update({
     ...step,
     drawSightline: step.drawSightline && !singleColumnDetail.matches,
-    skipAutoScroll: step.id === 'detail-evidence' || (step.act === 3 && spotlight.model?.route === 'analysis'),
+    mobileScrollTarget: phone && step.id === 'analysis-receipt'
+      ? '[data-tour-id="analysis-to-board-btn"]' : step.mobileScrollTarget,
+    skipAutoScroll: step.id === 'detail-evidence' || (step.act === 3 && spotlight.model?.route === 'analysis'
+      && !(phone && step.id === 'analysis-receipt')),
     key: `${step.id === 'analysis-running' ? 'analysis-run' : step.id}|${state.route}|${step.drawSightline ? activeEv : ''}|${sandbox.tutorial.runNumber}`,
   });
   if (openingArrivePending) {
@@ -2710,6 +2736,7 @@ document.addEventListener('keydown', event => {
 
 // Remeasure only after the responsive breakpoint has changed the rendered tabs.
 singleColumnDetail.addEventListener('change', syncDirectorUI);
+mobileViewport.addEventListener('change', syncDirectorUI);
 appEl.addEventListener('toggle', event => {
   if (!event.target.matches('details.more-evidence')) return;
   state.ui.moreEvidenceOpen = event.target.open;

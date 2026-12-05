@@ -2859,11 +2859,65 @@ body.mode-free .toast-pill {
   cursor: pointer;
 }
 
-@media (max-width: 560px) {
-  .mode-free .fm-import-multi-entry > summary {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 2px 6px;
+@media (max-width: 760px) {
+  .mode-free .fm-import-multi-row {
+    position: relative;
+    display: block;
+    padding-inline: 10px 14px;
   }
-  .fm-import-multi-entry .fm-import-row-salary { grid-column: 1; grid-row: 2; }
-  .fm-import-multi-entry .fm-fact-pill, .fm-import-multi-entry .fm-import-chevron { grid-row: 1 / span 2; }
+  .mode-free .fm-import-multi-row .fm-import-row-choice {
+    position: absolute;
+    inset-inline-start: 4px;
+    inset-block-start: 4px;
+    inline-size: 28px;
+    min-block-size: 36px;
+  }
+  .fm-import-multi-row .fm-import-row-choice input {
+    inline-size: 20px;
+    block-size: 20px;
+    margin: 0;
+  }
+  .mode-free .fm-import-multi-entry > summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px 8px;
+    padding: 8px 0 8px 24px;
+  }
+  .fm-import-multi-entry .fm-import-row-title {
+    flex: 0 0 100%;
+    padding-inline-end: 18px;
+  }
+  .fm-import-multi-entry .fm-import-row-salary,
+  .fm-import-multi-entry .fm-fact-pill {
+    flex: 0 0 auto;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  .fm-import-multi-entry .fm-import-chevron {
+    position: absolute;
+    inset-inline-end: 15px;
+    inset-block-start: 15px;
+  }
+  .mode-free .fm-import-multi-entry[open] .fm-import-chevron {
+    transform: rotate(225deg);
+  }
+  .mode-free .fm-import-multi-entry :is(.fm-import-check, .fm-import-original) {
+    margin-inline: 0;
+    padding-inline: 8px;
+  }
+  .mode-free .fm-import-multi-entry .fm-import-check dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .fm-import-multi-entry .fm-import-check dl > div {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: baseline;
+    gap: 10px;
+  }
+  .fm-import-multi-entry .fm-import-check dd { text-align: end; }
+  .mode-free .fm-import-multi-entry .fm-import-pay .has-numeric-pay {
+    font-size: 16px;
+  }
 }
