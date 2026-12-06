@@ -91,8 +91,8 @@ c3690daf397305aa67d6ebed33a29ffea4649b294ca31d655f269d9b926f8fdf  ui/static/src/
 8259300fe7f226b394bcac2d5861260808a5c55c7515ed61bd78361a53f6797e  ui/static/src/engine/batch-evaluation.mjs
 de0ac366eba3bff30d2dc8f157d94e9fbb1c1ce7a8722f71f6ec6e72e092732b  ui/static/src/engine/sandbox.mjs
 3a5d0f3dd90eede28d80cfea55910e59bfd75d0d61fbcfea765b5b69c43cb2ad  ui/static/src/engine/spotlight.mjs
-f78c4ca4d88119265e1689e71348c700b2337fc8ec7c28a4fb45342290fcf1f1  ui/static/src/engine/tour.mjs
-7337bf72eb30d6287618a44f704b81a88bcc0aad79e5848d3a45846deada8ef2  ui/static/src/main.mjs
+89c12a4da5ebb98ac52d6577504485b89751b475763c36b91635ee4da997ee8b  ui/static/src/engine/tour.mjs
+06e58e5982f841052dc3d271c95eaa149edb4a210164d551271195eb155e166b  ui/static/src/main.mjs
 dbe32add6ceb248deec7c643cee3a8083ffd83ee2af893d02ab883cd63efd527  ui/static/src/ui/free-mode.mjs
 fba675988c2b74e441cde1e2d966a37ba8db01e9ba8e8b27b536a3ef0bc5c6ba  ui/static/src/ui/icons.mjs
 9cd4b22aaf8488e7da5b2bc20a2ba535538c8b7bd1b2d584ff7e563f3f42c07c  ui/static/src/ui/product-tools.mjs

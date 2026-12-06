@@ -201,6 +201,8 @@ export const STEPS = Object.freeze({
     title: '了解完整的 JobPilot AI',
     instruction: '通过左侧「项目作品集」，可以随时了解真实生产系统、项目成果与个人贡献。',
     mobileInstruction: '通过底部导航中的「作品集」，可以随时了解真实生产系统、项目成果与个人贡献。',
+    ctaLabel: '查看本轮演练总结',
+    ctaAction: 'tour:portfolio-to-finale',
     target: '[data-portfolio-entry="rail"]',
     mobileTarget: '[data-portfolio-entry="mobile-nav"]',
     region: '[data-portfolio-entry="rail"]',

@@ -235,7 +235,6 @@ function recover(action, message) {
   sandbox.current().api.close();
   stopEvaluationDisplay();
   batchController.stopOnLeave(sandbox.current(), getBatchState(), '连接中断，已停止后续批量提交。');
-  cancelPortfolioIntroTimer({ resetDwell: true });
   cancelPendingTransition();
   tour.exit();
   spotlight.hide();
@@ -298,90 +297,7 @@ function isFreeMode() {
   return !tour.active && !sandbox.isTutorial();
 }
 
-const PORTFOLIO_INTRO_DWELL_MS = 2400;
-const PORTFOLIO_INTRO_REDUCED_DWELL_MS = 1500;
-let portfolioIntroToken = 0;
-let portfolioIntroTimer = 0;
-let portfolioIntroDeadline = 0;
-let portfolioIntroRemainingMs = 0;
-let portfolioIntroRunning = false;
 let portfolioIntroSeen = false;
-
-function cancelPortfolioIntroTimer({ resetDwell = true } = {}) {
-  ++portfolioIntroToken;
-  portfolioIntroRunning = false;
-  if (portfolioIntroTimer) {
-    clearTimeout(portfolioIntroTimer);
-    portfolioIntroTimer = 0;
-  }
-  portfolioIntroDeadline = 0;
-  if (resetDwell) portfolioIntroRemainingMs = 0;
-}
-
-function pausePortfolioIntroTimer() {
-  if (portfolioIntroTimer && portfolioIntroDeadline > 0) {
-    portfolioIntroRemainingMs = Math.max(600, portfolioIntroDeadline - Date.now());
-  }
-  cancelPortfolioIntroTimer({ resetDwell: false });
-}
-
-function syncPortfolioIntroLifecycle() {
-  const onHandoff = !retired && !leaving && !scopeChanging && !routeTransitioning
-    && tour.active && !tour.paused && !tour.showOverview && !tour.showFinale
-    && tour.stepId === 'portfolio-handoff' && state.route === 'chat' && sandbox.isTutorial();
-  if (!onHandoff) {
-    if (tour.paused && tour.active && !tour.showOverview && !tour.showFinale && tour.stepId === 'portfolio-handoff') {
-      pausePortfolioIntroTimer();
-    } else {
-      cancelPortfolioIntroTimer({ resetDwell: true });
-    }
-    return;
-  }
-  if (document.hidden) {
-    pausePortfolioIntroTimer();
-    return;
-  }
-  if (portfolioIntroRunning) return;
-  const token = ++portfolioIntroToken;
-  portfolioIntroRunning = true;
-  const settleAnimations = async () => {
-    const animPromises = [];
-    if (spotlight.beaconGlide?.finished) animPromises.push(spotlight.beaconGlide.finished);
-    if (storyCardEl?.isConnected) {
-      for (const anim of storyCardEl.getAnimations()) {
-        if (anim.finished) animPromises.push(anim.finished);
-      }
-    }
-    if (animPromises.length && !reducedMotion.matches) {
-      await Promise.race([
-        Promise.allSettled(animPromises),
-        new Promise(resolve => setTimeout(resolve, 900)),
-      ]);
-    }
-  };
-  void settleAnimations().then(() => {
-    if (token !== portfolioIntroToken || retired || leaving || scopeChanging || document.hidden) return;
-    if (!tour.active || tour.paused || tour.showOverview || tour.showFinale || tour.stepId !== 'portfolio-handoff' || state.route !== 'chat') return;
-    const defaultDwell = reducedMotion.matches ? PORTFOLIO_INTRO_REDUCED_DWELL_MS : PORTFOLIO_INTRO_DWELL_MS;
-    const dwellMs = portfolioIntroRemainingMs > 0 ? portfolioIntroRemainingMs : defaultDwell;
-    portfolioIntroRemainingMs = dwellMs;
-    portfolioIntroDeadline = Date.now() + dwellMs;
-    portfolioIntroTimer = setTimeout(() => {
-      if (token !== portfolioIntroToken) return;
-      portfolioIntroTimer = 0;
-      portfolioIntroRunning = false;
-      portfolioIntroDeadline = 0;
-      portfolioIntroRemainingMs = 0;
-      if (retired || leaving || scopeChanging || document.hidden) return;
-      if (!tour.active || tour.paused || tour.showOverview || tour.showFinale || tour.stepId !== 'portfolio-handoff' || state.route !== 'chat' || !sandbox.isTutorial()) return;
-      portfolioIntroSeen = true;
-      clearToast();
-      tour.setStep('finale');
-      announce('已打开本轮演练总结');
-      renderImmediate();
-    }, dwellMs);
-  });
-}
 
 function recordFreeMotion(entry) {
   freeMotionEvents.push(entry);
@@ -664,7 +580,6 @@ function syncDirectorUI() {
   if (retired) return;
   appEl.inert = Boolean(tour.active && (tour.showOverview || tour.showFinale));
   if (!tour.active) {
-    cancelPortfolioIntroTimer({ resetDwell: true });
     uiRoot.innerHTML = '';
     overviewEl = null;
     stagePillEl = null;
@@ -681,7 +596,6 @@ function syncDirectorUI() {
 
   // 0. Opening Flow Overview (Act 0)
   if (tour.showOverview) {
-    cancelPortfolioIntroTimer({ resetDwell: true });
     if (stagePillEl) { stagePillEl.remove(); stagePillEl = null; }
     if (storyCardEl) { storyCardEl.remove(); storyCardEl = null; }
     if (pausedPillEl) { pausedPillEl.remove(); pausedPillEl = null; }
@@ -703,7 +617,6 @@ function syncDirectorUI() {
   // 1. Closing Outcome Review (Finale)
   if (tour.showFinale) {
     portfolioIntroSeen = true;
-    cancelPortfolioIntroTimer({ resetDwell: true });
     if (stagePillEl) { stagePillEl.remove(); stagePillEl = null; }
     if (storyCardEl) { storyCardEl.remove(); storyCardEl = null; }
     if (pausedPillEl) { pausedPillEl.remove(); pausedPillEl = null; }
@@ -737,8 +650,6 @@ function syncDirectorUI() {
 
   // 3. Paused mode vs Active Spotlight + Story Card
   if (tour.paused) {
-    if (tour.stepId === 'portfolio-handoff') pausePortfolioIntroTimer();
-    else cancelPortfolioIntroTimer({ resetDwell: true });
     if (storyCardEl) { storyCardEl.remove(); storyCardEl = null; }
     spotlight.hide();
     if (!pausedPillEl || !pausedPillEl.isConnected) {
@@ -765,7 +676,6 @@ function syncDirectorUI() {
     if (preview && !canCommit(preview)) step.target = '[data-tour-id="import-back-btn"]';
   }
   if (!step) {
-    cancelPortfolioIntroTimer({ resetDwell: true });
     if (storyCardEl) { storyCardEl.remove(); storyCardEl = null; }
     spotlight.hide();
     return;
@@ -843,7 +753,6 @@ function syncDirectorUI() {
       }, 320);
     }
   }
-  syncPortfolioIntroLifecycle();
 }
 
 function freeScrollPort() {
@@ -1009,7 +918,6 @@ function openFreshTourOverview() {
   if (retired) return;
   stopEvaluationDisplay();
   batchController.stopOnLeave(sandbox.current(), getBatchState(), '连接中断，已停止后续批量提交。');
-  cancelPortfolioIntroTimer({ resetDwell: true });
   cancelPendingTransition();
   clearToast();
   tour.openOverview();
@@ -1368,7 +1276,6 @@ async function perform(action, control) {
       tourResetReady = true;
       canResume = false;
       portfolioIntroSeen = false;
-      cancelPortfolioIntroTimer({ resetDwell: true });
       if (action === 'tour:restart') {
         tour.exit();
         transitionToRoute('home', openFreshTourOverview);
@@ -1398,7 +1305,6 @@ async function perform(action, control) {
   }
 
   if (action === 'tour:pause') {
-    if (tour.stepId === 'portfolio-handoff') pausePortfolioIntroTimer();
     tour.pause();
     renderImmediate(); // re-renders rail to unlock navigation links immediately
     return;
@@ -1422,7 +1328,6 @@ async function perform(action, control) {
 
   if (action === 'tour:exit' || action === 'finale:personal' || action === 'scope:personal' || action === 'finale:cases') {
     if (action.startsWith('finale:') && !tour.showFinale) return;
-    cancelPortfolioIntroTimer({ resetDwell: true });
     const focus = action === 'tour:exit' && (tour.showOverview || tour.showFinale);
     if (tour.showFinale) {
       canResume = false;
@@ -2255,12 +2160,22 @@ async function perform(action, control) {
     return;
   }
 
+  if (action === 'tour:portfolio-to-finale') {
+    if (routeTransitioning || !tour.active || tour.paused || tour.showOverview || tour.showFinale
+        || tour.stepId !== 'portfolio-handoff' || state.route !== 'chat' || !sandbox.isTutorial()) return;
+    portfolioIntroSeen = true;
+    clearToast();
+    tour.setStep('finale');
+    announce('已打开本轮演练总结');
+    renderImmediate();
+    return;
+  }
+
   if (action === 'tour:open-finale') {
     const job = activeChatJob(state);
     if (!tour.active || tour.showFinale || tour.showOverview || tour.paused || !job || !ws.drafts[job.id] || !ws.draftCitationExpanded) return;
     clearToast();
     portfolioIntroSeen = false;
-    cancelPortfolioIntroTimer({ resetDwell: true });
     tour.setStep('portfolio-handoff');
     openingArrivePending = true;
     announce('业务演练完成，通过左侧项目作品集可随时查看真实系统与项目成果');
@@ -2866,13 +2781,11 @@ document.addEventListener('keydown', event => {
     if (tour.showOverview || tour.showFinale) {
       handleAction('tour:exit');
     } else if (!tour.paused) {
-      if (tour.stepId === 'portfolio-handoff') pausePortfolioIntroTimer();
       tour.pause();
       renderImmediate();
     }
   }
 });
-document.addEventListener('visibilitychange', syncPortfolioIntroLifecycle);
 
 // Remeasure only after the responsive breakpoint has changed the rendered tabs.
 singleColumnDetail.addEventListener('change', syncDirectorUI);
@@ -2973,7 +2886,7 @@ window.__JOBPILOT_DIRECTOR__ = {
     view: sandbox.view,
     isTutorial: sandbox.isTutorial(),
     freeMode: isFreeMode(),
-    portfolioIntroActive: Boolean(portfolioIntroRunning || portfolioIntroTimer),
+    portfolioIntroActive: false,
     portfolioIntroSeen,
     route: state.route,
     tourActive: tour.active,
