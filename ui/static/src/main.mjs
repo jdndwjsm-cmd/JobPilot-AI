@@ -788,7 +788,9 @@ function syncDirectorUI() {
     storyCardEl.dataset.stepKey = cardKey;
     const previousToggle = storyCardEl.querySelector('.director-story-toggle');
     const restoreFocus = phone && previousToggle === document.activeElement;
-    const expanded = phone && (previousToggle ? previousToggle.getAttribute('aria-expanded') === 'true' : step.id === 'portfolio-handoff');
+    const expanded = phone && (step.id === 'portfolio-handoff' && stepSwapped
+      ? true
+      : previousToggle ? previousToggle.getAttribute('aria-expanded') === 'true' : step.id === 'portfolio-handoff');
     storyCardEl.innerHTML = renderStoryCardInner(step);
     storyCardEl.toggleAttribute('data-compact', phone && !expanded);
     if (phone) {
