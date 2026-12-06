@@ -405,6 +405,31 @@
   margin-top: 13px;
 }
 
+.story-cta-row-dual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn.btn-portfolio-secondary {
+  background: #e3eae9;
+  border-color: #b6c9cc;
+  color: #365d68;
+  text-decoration: none;
+}
+
+.btn.btn-portfolio-secondary:hover:not(:disabled) {
+  background: #d6e4e5;
+  border-color: #91b1b7;
+  color: #284b55;
+}
+
+.btn.btn-portfolio-secondary:focus-visible {
+  outline: 2px solid #397685;
+  outline-offset: 2px;
+}
+
 /* ---- Paused Floating Pill ---- */
 .director-paused-pill {
   position: fixed;
@@ -1014,4 +1039,7 @@
 @keyframes overview-paper { from { opacity:.5; transform:translateY(8px) scale(.975); } to { opacity:1; transform:none; } }
 @media (max-width:760px) {
   .director-story-card:is([data-step="analysis-run"],[data-step="analysis-running"],[data-step="analysis-receipt"]) .story-instruction { min-block-size:2lh; }
+  .director-story-card[data-step="portfolio-handoff"] { max-height: min(44dvh, 260px); }
+  .director-story-card[data-step="portfolio-handoff"] .story-cta-row-dual { gap: 8px; }
+  .director-story-card[data-step="portfolio-handoff"] .story-cta-row-dual .btn { flex: 1 1 auto; }
 }

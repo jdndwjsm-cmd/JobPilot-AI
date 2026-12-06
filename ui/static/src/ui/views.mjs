@@ -16,6 +16,7 @@ import {
   filteredJobs, nextBoardJob, boardTools, postingScopeAction, evaluationHistory, draftVersions,
 } from './product-tools.mjs';
 import { CHAPTERS } from '../engine/tour.mjs';
+import { PORTFOLIO_URL } from '../config/portfolio.mjs';
 import { dossierEvidenceArt, icon } from './icons.mjs';
 import {
   FREE_NAV_ITEMS,
@@ -229,123 +230,96 @@ function syncWorkspaceProgress(root, state) {
   if (hadFocus) current.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
 }
 
+function renderPortfolioRailSlot(locked = false) {
+  return `<div class="rail-portfolio-slot">
+            <a class="rail-portfolio-link${locked ? ' is-tour-locked' : ''}" href="${esc(PORTFOLIO_URL)}" target="_blank" rel="noopener noreferrer" data-portfolio-link="true" data-portfolio-entry="rail"${locked ? ' aria-disabled="true" tabindex="-1"' : ''}>
+              <span class="rail-portfolio-icon" aria-hidden="true">${icon('portfolio', 16)}</span>
+              <span class="rail-portfolio-label">项目作品集</span>
+              <span class="rail-portfolio-ext" aria-hidden="true">${icon('external', 13)}</span>
+            </a>
+          </div>`;
+}
+
 export function renderShell(state) {
   const { sandbox, tour, route, ui } = state;
   const ws = sandbox.current();
   const activeCase = sandbox.activeCase();
   const isTutorial = sandbox.isTutorial();
-  const isFreeMode = !isTutorial && (!tour.active || tour.showOverview);
-  const contactCount = ws.postings.filter(isWaitingToContact).length;
-  const brandAction = 'nav:home';
+  const isPortfolioHandoff = tour.active && tour.stepId === 'portfolio-handoff';
+  const isFreeMode = !isTutorial && (!tour.active || tour.showOverview || isPortfolioHandoff);
 
   const tourInActs = tour.active && !tour.showOverview && !tour.showFinale;
-  const tourLockedNav = tourInActs && !tour.paused;
-  const activeAct = tourInActs ? (tour.currentStep()?.act || 1) : 0;
-
-  if (!tourLockedNav) {
-    const spaceMenuOrigin = ui.spaceMenuOrigin || '';
-    const railSpace = renderRailSpaceCard(sandbox.view, spaceMenuOrigin === 'rail', esc);
-    return `
-      <div class="app-shell has-product-navigation${isFreeMode ? ' mode-free' : ''}${isTutorial ? ' has-tutorial-navigation' : ''}${tourInActs ? ' has-stage-pill' : ''}" ${isFreeMode ? 'data-free-mode="1"' : ''} data-free-space="${esc(sandbox.view)}">
-        <aside class="rail" aria-label="主导航">
-          <div class="rail-head">
-            <button type="button" class="brand" data-act="${brandAction}" aria-label="JobPilot AI 首页">
-              <span class="brand-mark">${icon('brand', 17)}</span>
-              <span class="brand-text">JobPilot <span class="brand-ai">AI</span></span>
-            </button>
-          </div>
-          ${isTutorial ? railSpace : `<div class="fm-rail-space">
-            ${railSpace}
-          </div>`}
-          <nav class="rail-nav" aria-label="核心模块">
-            ${FREE_NAV_ITEMS.map(item => {
-              const current = route === item.id || (route === 'detail' && item.id === 'workbench');
-              const label = item.id === 'home' && activeCase ? item.caseLabel : item.label;
-              const badge = item.id === 'chat' && contactCount > 0 ? contactCount : 0;
-              return `<button type="button" class="rail-link${current ? ' is-current' : ''}"
-                data-act="nav:${item.id}" data-nav-id="${item.id}" ${current ? 'aria-current="page"' : ''}>
-                <span class="fm-nav-index${item.num ? ' is-numbered' : ''}" aria-hidden="true">${item.num || icon(item.ico, 16)}</span>
-                <span class="rail-label">${label}</span>
-                ${badge ? `<span class="fm-nav-pill" aria-label="待沟通 ${badge} 条">${badge}</span>` : ''}
-              </button>`;
-            }).join('')}
-          </nav>
-          ${isFreeMode ? renderWorkspaceProgress(ws, activeCase) : ''}
-          ${!isTutorial && ws.modelConsent ? `<span class="fm-demo-status">${modelModeLabel(ws)}可选</span>` : !isTutorial ? `<span class="fm-demo-status" title="分析与文案由本地模拟生成">演示模式<span class="sr">，分析与文案由本地模拟生成</span><span class="fm-demo-status-description" aria-hidden="true">分析与文案由本地模拟生成</span></span>` : ''}
-          ${isTutorial ? `<div class="rail-footer">
-            <div class="fm-rail-note">
-              ${ws.modelConsent ? `<strong>${modelModeLabel(ws)}可选</strong>` : '<strong title="分析与文案由本地模拟生成">演示模式</strong>'}
-            </div>
-          </div>` : ''}
-        </aside>
-
-        <div class="workspace-column">
-          <header class="mobile-top">
-            <button type="button" class="brand" data-act="${brandAction}" aria-label="JobPilot AI 首页">
-              <span class="brand-mark">${icon('brand', 15)}</span>
-              <span class="brand-text">JobPilot <span class="brand-ai">AI</span></span>
-            </button>
-            ${renderMobileSpaceBar(sandbox.view, spaceMenuOrigin === 'mobile', esc)}
-          </header>
-
-          <main id="content" class="main-stage route-${route}" tabindex="-1">
-            ${!isTutorial ? renderFreeContextBar(sandbox.view, route, esc) : ''}
-            ${renderRouteBody(state)}
-          </main>
-        </div>
-
-        <nav class="mobile-nav" aria-label="移动端导航">
-          ${FREE_NAV_ITEMS.map(item => {
-            const current = route === item.id || (route === 'detail' && item.id === 'workbench');
-            const label = item.id === 'home' && activeCase ? item.caseMobileLabel : item.mobileLabel;
-            return `<button type="button" class="mobile-nav-item${current ? ' is-current' : ''}"
-              data-act="nav:${item.id}" data-nav-id="${item.id}" aria-label="${item.num ? item.num + ' ' + item.label : label}" ${current ? 'aria-current="page"' : ''}>
-              ${icon(item.ico, 17)}
-              <span>${label}</span>
-            </button>`;
-          }).join('')}
-        </nav>
-      </div>
-    `;
-  }
+  const tourLockedNav = tourInActs && !tour.paused && !isPortfolioHandoff;
+  const navLocked = tourLockedNav || isTutorial;
+  const railView = isTutorial ? 'personal' : sandbox.view;
+  const railWs = isTutorial ? (sandbox.personal || ws) : ws;
+  const railActiveCase = isTutorial ? null : activeCase;
+  const railContactCount = (railWs?.postings || []).filter(isWaitingToContact).length;
+  const spaceMenuOrigin = ui.spaceMenuOrigin || '';
+  const railSpace = renderRailSpaceCard(railView, spaceMenuOrigin === 'rail', esc);
+  const lockAttrs = navLocked ? ' aria-disabled="true" tabindex="-1"' : '';
+  const lockedCls = navLocked ? ' is-tour-locked' : '';
 
   return `
-    <div class="app-shell${tourInActs ? ' has-stage-pill' : ''}${tourLockedNav ? ' is-tour-guided' : ''}">
+    <div class="app-shell has-product-navigation has-unified-rail${isFreeMode ? ' mode-free' : ''}${isTutorial ? ' has-tutorial-navigation' : ''}${tourInActs ? ' has-stage-pill' : ''}${tourLockedNav ? ' is-tour-guided' : ''}" ${isFreeMode ? 'data-free-mode="1"' : ''} data-free-space="${esc(railView)}">
       <aside class="rail" aria-label="主导航">
         <div class="rail-head">
-          <button type="button" class="brand${tourLockedNav ? ' is-tour-locked' : ''}" data-act="nav:home" aria-label="JobPilot AI 首页" ${tourLockedNav ? 'aria-disabled="true" tabindex="-1"' : ''}>
+          <button type="button" class="brand${lockedCls}" data-act="nav:home" aria-label="JobPilot AI 首页"${lockAttrs}>
             <span class="brand-mark">${icon('brand', 17)}</span>
             <span class="brand-text">JobPilot <span class="brand-ai">AI</span></span>
           </button>
         </div>
-        <nav class="rail-tour" aria-label="体验路线">
-          <h2>体验路线</h2>
-          ${renderTourRoute(activeAct)}
-        </nav>
-        <div class="rail-footer">
-          <div class="rail-scope is-tutorial">
-            <div class="scope-dot"></div>
-            <div class="scope-meta"><strong>示例工作区</strong></div>
-            <button type="button" class="btn subtle btn-xs" data-act="tour:exit">退出演练</button>
-          </div>
+        <div class="fm-rail-space">
+          ${railSpace}
         </div>
+        <nav class="rail-nav" aria-label="核心模块">
+          ${FREE_NAV_ITEMS.map(item => {
+            const current = route === item.id || (route === 'detail' && item.id === 'workbench');
+            const label = item.id === 'home' && railActiveCase ? item.caseLabel : item.label;
+            const badge = item.id === 'chat' && railContactCount > 0 ? railContactCount : 0;
+            return `<button type="button" class="rail-link${current ? ' is-current' : ''}${lockedCls}"
+              data-act="nav:${item.id}" data-nav-id="${item.id}" ${current ? 'aria-current="page"' : ''}${lockAttrs}>
+              <span class="fm-nav-index${item.num ? ' is-numbered' : ''}" aria-hidden="true">${item.num || icon(item.ico, 16)}</span>
+              <span class="rail-label">${label}</span>
+              ${badge ? `<span class="fm-nav-pill" aria-label="待沟通 ${badge} 条">${badge}</span>` : ''}
+            </button>`;
+          }).join('')}
+        </nav>
+        ${renderPortfolioRailSlot(tourLockedNav)}
+        ${renderWorkspaceProgress(railWs, railActiveCase)}
+        ${railWs.modelConsent ? `<span class="fm-demo-status">${modelModeLabel(railWs)}可选</span>` : `<span class="fm-demo-status" title="分析与文案由本地模拟生成">演示模式<span class="sr">，分析与文案由本地模拟生成</span><span class="fm-demo-status-description" aria-hidden="true">分析与文案由本地模拟生成</span></span>`}
       </aside>
 
       <div class="workspace-column">
         <header class="mobile-top">
-          <button type="button" class="brand${tourLockedNav ? ' is-tour-locked' : ''}" data-act="nav:home" ${tourLockedNav ? 'aria-disabled="true" tabindex="-1"' : ''}>
+          <button type="button" class="brand${lockedCls}" data-act="nav:home" aria-label="JobPilot AI 首页"${lockAttrs}>
             <span class="brand-mark">${icon('brand', 15)}</span>
             <span class="brand-text">JobPilot <span class="brand-ai">AI</span></span>
           </button>
-          <span class="mobile-scope-pill">教程工作区 · 本地模拟</span>
+          ${renderMobileSpaceBar(railView, spaceMenuOrigin === 'mobile', esc)}
         </header>
 
         <main id="content" class="main-stage route-${route}" tabindex="-1">
+          ${!isTutorial ? renderFreeContextBar(sandbox.view, route, esc) : ''}
           ${renderRouteBody(state)}
         </main>
       </div>
 
-
+      <nav class="mobile-nav" aria-label="移动端导航">
+        ${FREE_NAV_ITEMS.map(item => {
+          const current = route === item.id || (route === 'detail' && item.id === 'workbench');
+          const label = item.id === 'home' && railActiveCase ? item.caseMobileLabel : item.mobileLabel;
+          return `<button type="button" class="mobile-nav-item${current ? ' is-current' : ''}${lockedCls}"
+            data-act="nav:${item.id}" data-nav-id="${item.id}" aria-label="${item.num ? item.num + ' ' + item.label : label}" ${current ? 'aria-current="page"' : ''}${lockAttrs}>
+            ${icon(item.ico, 17)}
+            <span>${label}</span>
+          </button>`;
+        }).join('')}
+        <a class="mobile-nav-item mobile-nav-portfolio${tourLockedNav ? ' is-tour-locked' : ''}" href="${esc(PORTFOLIO_URL)}" target="_blank" rel="noopener noreferrer" data-portfolio-link="true" data-portfolio-entry="mobile-nav" aria-label="项目作品集（新标签页打开）"${tourLockedNav ? ' aria-disabled="true" tabindex="-1"' : ''}>
+          ${icon('portfolio', 17)}
+          <span>作品集</span>
+        </a>
+      </nav>
     </div>
   `;
 }
@@ -2082,7 +2056,20 @@ export function renderOpeningOverview(canResume = false) {
 
 export function renderStagePillInner(state) {
   const { tour } = state;
-  const activeAct = tour.currentStep()?.act || 1;
+  const step = tour.currentStep();
+  if (step?.id === 'portfolio-handoff') {
+    return `
+      <div class="stage-pill-progress">
+        <span class="stage-label">导览完成 · 最后一步</span>
+        <span class="stage-completed">已完成 5/5</span>
+      </div>
+      <div class="stage-pill-actions">
+        <button type="button" class="pill-btn" data-act="tour:restart" title="重置演练并重新开始">重玩</button>
+        <button type="button" class="pill-btn" data-act="tour:exit">退出</button>
+      </div>
+    `;
+  }
+  const activeAct = step?.act || 1;
   const currentChapter = CHAPTERS[activeAct - 1];
   const stepLabel = `第 ${stageNumber(activeAct)} 阶段 · ${currentChapter.label}`;
 
@@ -2110,18 +2097,30 @@ export function renderStagePillInner(state) {
 
 export function renderStoryCardInner(step) {
   const isMobile = window.innerWidth <= 900;
+  const isPhone = window.innerWidth <= 760;
   const analysisInstruction = {
     'analysis-run': '核对岗位与求职画像后，点击「开始单岗分析」。',
     'analysis-receipt': '核对原文依据后，点击「前往工作台查看详情」。',
   };
-  const instruction = (isMobile && step.mobileInstruction) || analysisInstruction[step.id] || step.instruction;
+  const instruction = (step.actions === 'portfolio-handoff' ? isPhone && step.mobileInstruction : isMobile && step.mobileInstruction)
+    || analysisInstruction[step.id]
+    || step.instruction;
   return `
     <div class="story-card-accent"></div>
     <div class="story-card-body">
       ${step.receipt ? `<p class="story-receipt">${icon('check', 14)} ${esc(step.receipt)}</p>` : ''}
       <h3 class="story-title">${esc(step.title)}</h3>
       <p class="story-instruction">${esc(instruction)}</p>
-      ${step.ctaLabel ? `
+      ${step.actions === 'portfolio-handoff' ? `
+        <div class="story-cta-row story-cta-row-dual">
+          <a class="btn btn-portfolio-secondary" href="${esc(PORTFOLIO_URL)}" target="_blank" rel="noopener noreferrer" data-portfolio-link="true" data-tour-id="tour-portfolio-btn">
+            查看项目作品集 ↗
+          </a>
+          <button type="button" class="btn primary" data-act="tour:portfolio-continue" data-tour-id="tour-continue-btn">
+            继续体验
+          </button>
+        </div>
+      ` : step.ctaLabel ? `
         <div class="story-cta-row">
           <button type="button" class="btn primary btn-block" data-act="${esc(step.ctaAction)}">
             ${esc(step.ctaLabel)} ${icon('right', 15)}

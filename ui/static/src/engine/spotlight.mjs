@@ -196,12 +196,13 @@ export class SpotlightEngine {
     for (const el of document.querySelectorAll('[data-director-active]')) {
       el.removeAttribute('data-director-active');
     }
-    const primaryEl = model.target ? document.querySelector(model.target) : null;
+    const mobileViewport = window.innerWidth <= 760;
+    const targetSel = mobileViewport && model.mobileTarget ? model.mobileTarget : model.target;
+    const primaryEl = targetSel ? document.querySelector(targetSel) : null;
     if (primaryEl && !model.drawSightline) primaryEl.setAttribute('data-director-active', 'true');
 
     const routeChanged = this.lastRoute !== model.route;
-    const mobileViewport = window.innerWidth <= 760;
-    const scrollEl = (mobileViewport && model.mobileScrollTarget ? document.querySelector(model.mobileScrollTarget) : null)
+    const scrollEl = (mobileViewport && model.mobileScrollTarget ? document.querySelector(mobileViewport && model.mobileScrollTarget ? model.mobileScrollTarget : '') : null)
       || (model.scrollTarget ? document.querySelector(model.scrollTarget) : null)
       || primaryEl;
 
@@ -454,7 +455,11 @@ export class SpotlightEngine {
 
     const leftDockX = railEl ? Math.round(railEl.getBoundingClientRect().right + 12) : 232;
     const pref = preferredSide || 'right';
-    pushCand('right', hole1.right + gap, Math.max(68, hole1.top), pref === 'right' ? 44 : 12);
+    const rightX = this.model?.allowNavTarget ? Math.max(hole1.right + gap, leftDockX) : hole1.right + gap;
+    const rightY = this.model?.allowNavTarget
+      ? Math.round(hole1.top + hole1.height / 2 - ch / 2)
+      : Math.max(68, hole1.top);
+    pushCand('right', rightX, rightY, pref === 'right' ? 44 : 12);
     pushCand('left', hole1.left - gap - cw, Math.max(68, hole1.top), pref === 'left' ? 44 : 12);
     pushCand('below', hole1.left, hole1.bottom + gap, pref === 'below' ? 44 : 10);
     pushCand('above', hole1.left, hole1.top - gap - ch, pref === 'above' ? 35 : 8);
@@ -531,18 +536,23 @@ export class SpotlightEngine {
 
   measureGeometry() {
     if (!this.model || !this.svg) return;
-    const primaryEl = this.model.target ? document.querySelector(this.model.target) : null;
-    const regionEl = this.model.region ? document.querySelector(this.model.region) : null;
+    const mobileViewport = this.mobileMedia.matches;
+    const targetSel = mobileViewport && this.model.mobileTarget ? this.model.mobileTarget : this.model.target;
+    const regionSel = mobileViewport && this.model.mobileRegion ? this.model.mobileRegion : this.model.region;
+    const primaryEl = targetSel ? document.querySelector(targetSel) : null;
+    const regionEl = regionSel ? document.querySelector(regionSel) : null;
     const secondaryEl = this.model.secondaryTarget
       ? document.querySelector(this.model.secondaryTarget)
       : null;
-    const railStageEl = window.innerWidth > 760 ? document.querySelector('.rail-tour') : null;
+    const railStageEl = null;
 
-    const bounds = this.mobileMedia.matches ? this.mobileReadingBounds() : null;
-    const targetBox = visibleRect(primaryEl, 8, bounds?.top, bounds?.bottom);
+    const bounds = mobileViewport ? this.mobileReadingBounds() : null;
+    const topBound = mobileViewport && this.model.allowNavTarget ? 4 : bounds?.top;
+    const bottomBound = mobileViewport && this.model.allowNavTarget ? window.innerHeight - 4 : bounds?.bottom;
+    const targetBox = visibleRect(primaryEl, 8, topBound, bottomBound);
     let hole1 = targetBox;
     if (regionEl && (primaryEl || this.model.allowTallRegion || this.model.readingRegion) && regionEl !== primaryEl) {
-      const regBox = visibleRect(regionEl, 10, bounds?.top, bounds?.bottom);
+      const regBox = visibleRect(regionEl, 10, topBound, bottomBound);
       if (this.model.readingRegion) {
         if (regBox) hole1 = regBox;
       } else {

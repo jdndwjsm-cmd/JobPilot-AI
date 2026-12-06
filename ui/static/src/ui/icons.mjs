@@ -36,6 +36,8 @@ const PATHS = {
   pin: '<path d="M12 20.5s6-5.2 6-10.3a6 6 0 1 0-12 0c0 5.1 6 10.3 6 10.3Z" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="10.2" r="2" fill="currentColor"/>',
   shield: '<path d="M12 3 5 6v5.7c0 4.6 3 7.8 7 9.3 4-1.5 7-4.7 7-9.3V6Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="m9.2 12.2 2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   link: '<path d="M10 13.5a4 4 0 0 0 5.6.3l2.6-2.6a4 4 0 0 0-5.6-5.6l-1.3 1.3M14 10.5a4 4 0 0 0-5.6-.3l-2.6 2.6a4 4 0 0 0 5.6 5.6l1.3-1.3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>',
+  portfolio: '<rect x="3" y="7" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>',
+  external: '<path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" fill="none" stroke="currentColor" stroke-width="1.75"/>',
   refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.1-5.2L20 9.4M20 4.5v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>',

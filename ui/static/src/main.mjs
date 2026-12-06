@@ -283,6 +283,7 @@ const pending = new Map();
 let evaluationRun = null;
 const routes = new Set(['home','profile','discover','analysis','workbench','detail','chat']);
 const tourPositionKey = 'jobpilot.phase-b-fix.tour-position';
+const tourCompletedKey = 'jobpilot.tour.completed.v1';
 let overviewEl = null;
 let stagePillEl = null;
 let storyCardEl = null;
@@ -292,7 +293,22 @@ let restoreOverviewFocus = false;
 let detailAnalysisScroll = null;
 
 function isFreeMode() {
-  return !tour.active && !sandbox.isTutorial();
+  return (!tour.active || tour.stepId === 'portfolio-handoff') && !sandbox.isTutorial();
+}
+
+function completePortfolioHandoff({ focusProfile = true } = {}) {
+  if (!tour.active || tour.stepId !== 'portfolio-handoff') return;
+  try {
+    localStorage.setItem(tourCompletedKey, '1');
+    sessionStorage.removeItem(tourPositionKey);
+  } catch {}
+  canResume = false;
+  tourResetReady = false;
+  tour.exit();
+  renderImmediate();
+  if (focusProfile) {
+    document.getElementById('content')?.focus({ preventScroll: true });
+  }
 }
 
 function recordFreeMotion(entry) {
@@ -636,7 +652,7 @@ function syncDirectorUI() {
     stagePillEl.setAttribute('aria-label', '引导进度与控制');
     uiRoot.appendChild(stagePillEl);
   }
-  const stageKey = `${tour.currentStep()?.act}|${tour.paused}`;
+  const stageKey = `${tour.currentStep()?.id === 'portfolio-handoff' ? 'portfolio-handoff' : tour.currentStep()?.act}|${tour.paused}`;
   if (stagePillEl.dataset.stageKey !== stageKey) {
     stagePillEl.dataset.stageKey = stageKey;
     stagePillEl.innerHTML = renderStagePillInner(state);
@@ -692,7 +708,7 @@ function syncDirectorUI() {
     storyCardEl.dataset.stepKey = cardKey;
     const previousToggle = storyCardEl.querySelector('.director-story-toggle');
     const restoreFocus = phone && previousToggle === document.activeElement;
-    const expanded = phone && previousToggle?.getAttribute('aria-expanded') === 'true';
+    const expanded = phone && (previousToggle ? previousToggle.getAttribute('aria-expanded') === 'true' : step.actions === 'portfolio-handoff');
     storyCardEl.innerHTML = renderStoryCardInner(step);
     storyCardEl.toggleAttribute('data-compact', phone && !expanded);
     if (phone) {
@@ -765,7 +781,7 @@ function renderApp() {
   document.body.classList.toggle('mode-free', isFreeMode());
   state.ui.profileDraft = profileDrafts.get(profileDraftKey()) || null;
   appEl.innerHTML = renderShell(state);
-  if (tour.active && !tour.paused && !tour.showOverview && !tour.showFinale) {
+  if (tour.active && !tour.paused && !tour.showOverview && !tour.showFinale && tour.stepId !== 'portfolio-handoff') {
     for (const button of appEl.querySelectorAll('#content button[data-act^="nav:"]')) {
       button.disabled = true;
       button.title = '暂停引导后可自由切换页面';
@@ -870,7 +886,7 @@ function transitionToRoute(nextRoute, afterEnter, options = {}) {
   }
 
   routeTransitioning = true;
-  if (tour.active && !tour.paused && !tour.showOverview && !tour.showFinale) {
+  if (tour.active && !tour.paused && !tour.showOverview && !tour.showFinale && tour.stepId !== 'portfolio-handoff') {
     spotlight.dimForRouteChange();
   } else {
     spotlight.hide();
@@ -1313,8 +1329,19 @@ async function perform(action, control) {
     return;
   }
 
+  if (action === 'tour:portfolio-continue') {
+    completePortfolioHandoff({ focusProfile: true });
+    return;
+  }
+
+  if (action === 'tour:exit' && tour.stepId === 'portfolio-handoff') {
+    completePortfolioHandoff({ focusProfile: true });
+    return;
+  }
+
   if (action === 'tour:exit' || action === 'finale:personal' || action === 'scope:personal' || action === 'finale:cases') {
     if (action.startsWith('finale:') && !tour.showFinale) return;
+    const isFinalePersonal = action === 'finale:personal';
     const focus = action === 'tour:exit' && (tour.showOverview || tour.showFinale);
     if (tour.showFinale) {
       canResume = false;
@@ -1325,7 +1352,7 @@ async function perform(action, control) {
       return;
     }
     if (!tour.showFinale && tour.active && !tour.showOverview) canResume = true;
-    tour.exit();
+    if (!isFinalePersonal) tour.exit();
     leaving = scopeChanging = true;
     if (pending.has(ws)) {
       stopEvaluationDisplay();
@@ -1334,7 +1361,7 @@ async function perform(action, control) {
     }
     const generation = ++exitId;
     control?.setAttribute('aria-busy','true');
-    announce('正在退出教程');
+    announce(isFinalePersonal ? '进入我的工作区' : '正在退出教程');
     const timer = setTimeout(() => {
       if (generation === exitId) recover(action, '连接超时，请重试。');
     }, 700);
@@ -1349,7 +1376,13 @@ async function perform(action, control) {
       state.ui.analysisPending = false;
       state.ui.spaceMenuOpen = false;
       state.ui.spaceMenuOrigin = '';
-      transitionToRoute(personalExitRoute(action), action === 'finale:cases' ? () => {
+      if (isFinalePersonal) {
+        tour.setStep('portfolio-handoff');
+        openingArrivePending = true;
+      }
+      transitionToRoute(personalExitRoute(action), isFinalePersonal ? () => {
+        storyCardEl?.querySelector('[data-tour-id="tour-continue-btn"]')?.focus({ preventScroll: true });
+      } : action === 'finale:cases' ? () => {
         const picker = document.querySelector('#experience-picker');
         picker?.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'center' });
         picker?.focus({ preventScroll: true });
@@ -2424,6 +2457,13 @@ document.addEventListener('click', event => {
   if (isFreeMode() && !event.target.closest('.fm-more-menu')) {
     for (const menu of appEl.querySelectorAll('.fm-more-menu[open]')) menu.open = false;
   }
+  const portfolioLink = event.target.closest('a[data-portfolio-link]');
+  if (portfolioLink) {
+    if (tour.active && tour.stepId === 'portfolio-handoff') {
+      completePortfolioHandoff({ focusProfile: false });
+    }
+    return;
+  }
   const trigger = event.target.closest('[data-act]');
   if (!trigger || trigger.disabled || trigger.getAttribute('aria-disabled') === 'true') return;
   if (trigger.tagName === 'INPUT' && trigger.type === 'checkbox') return;
@@ -2725,7 +2765,9 @@ document.addEventListener('keydown', event => {
     }
   }
   if (event.key === 'Escape' && tour.active) {
-    if (tour.showOverview || tour.showFinale) {
+    if (tour.stepId === 'portfolio-handoff') {
+      completePortfolioHandoff({ focusProfile: true });
+    } else if (tour.showOverview || tour.showFinale) {
       handleAction('tour:exit');
     } else if (!tour.paused) {
       tour.pause();
@@ -2774,6 +2816,9 @@ window.addEventListener('hashchange', () => {
   if (retired || leaving) return;
   if (!isFreeMode() || scopeChanging) return;
   const dest = location.hash.slice(1);
+  if (tour.active && tour.stepId === 'portfolio-handoff' && dest !== 'profile') {
+    completePortfolioHandoff({ focusProfile: false });
+  }
   if (dest === 'chat' && !sandbox.isTutorial()) {
     const ws = sandbox.current();
     const requested = new URLSearchParams(location.search).get('job');
