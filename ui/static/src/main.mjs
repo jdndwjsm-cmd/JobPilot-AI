@@ -20,7 +20,7 @@ import { parseRows } from '../model.mjs';
 import { canProcessJob, isWaitingToContact } from './ui/free-mode.mjs';
 import { filteredJobs, importSelection, nextBoardJob, syncImportSelection } from './ui/product-tools.mjs';
 import { draftTaskLabels } from '../api.mjs';
-import { SpotlightEngine } from './engine/spotlight.mjs?v=v23.2.2';
+import { SpotlightEngine } from './engine/spotlight.mjs?v=v23.2.2-r1';
 import { TourDirector } from './engine/tour.mjs';
 import {
   activeChatJob,
@@ -54,6 +54,19 @@ const isEmbeddedFrame = (() => {
   try { return window.self !== window.top; } catch { return true; }
 })();
 if (isEmbeddedFrame) document.documentElement.classList.add('is-embedded-frame');
+function syncEmbeddedModalOverflow(backdropEl) {
+  if (!isEmbeddedFrame || !backdropEl) return;
+  const hadFit = backdropEl.classList.contains('is-frame-fit-content');
+  if (hadFit) backdropEl.classList.remove('is-frame-fit-content');
+  const fitsFrame = mobileViewport.matches && backdropEl.scrollHeight <= backdropEl.clientHeight + 1;
+  backdropEl.classList.toggle('is-frame-fit-content', fitsFrame);
+}
+if (isEmbeddedFrame) {
+  window.addEventListener('resize', () => {
+    if (overviewEl?.isConnected) syncEmbeddedModalOverflow(overviewEl);
+    if (finaleEl?.isConnected) syncEmbeddedModalOverflow(finaleEl);
+  }, { passive: true });
+}
 const freeExitFallback = 300;
 const freeEnterFallback = 490;
 
@@ -723,6 +736,8 @@ function syncDirectorUI() {
       overviewEl = wrap.firstElementChild;
       uiRoot.appendChild(overviewEl);
       overviewEl.scrollTop = 0;
+      syncEmbeddedModalOverflow(overviewEl);
+      requestAnimationFrame(() => syncEmbeddedModalOverflow(overviewEl));
       overviewEl.querySelector('[data-tour-id="overview-start-btn"]')?.focus({ preventScroll: true });
     }
     return;
@@ -744,6 +759,8 @@ function syncDirectorUI() {
       finaleEl = wrap.firstElementChild;
       uiRoot.appendChild(finaleEl);
       finaleEl.scrollTop = 0;
+      syncEmbeddedModalOverflow(finaleEl);
+      requestAnimationFrame(() => syncEmbeddedModalOverflow(finaleEl));
       finaleEl.querySelector('[data-tour-id="finale-personal-btn"]')?.focus({ preventScroll: true });
     }
     return;

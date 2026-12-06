@@ -879,6 +879,14 @@
   .is-embedded-frame .finale-backdrop {
     overscroll-behavior-y: auto;
   }
+  html.is-embedded-frame:has(.overview-backdrop, .finale-backdrop),
+  html.is-embedded-frame:has(.overview-backdrop, .finale-backdrop) body {
+    overflow: clip;
+  }
+  .is-embedded-frame .overview-backdrop.is-frame-fit-content,
+  .is-embedded-frame .finale-backdrop.is-frame-fit-content {
+    overflow: visible;
+  }
   .director-stage-pill {
     top: 50px;
     left: 10px;

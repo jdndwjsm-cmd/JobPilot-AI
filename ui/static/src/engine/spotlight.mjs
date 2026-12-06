@@ -84,6 +84,7 @@ export class SpotlightEngine {
     this.dotB = null;
     this.beacon = null;
     this.beaconTarget = null;
+    this.lastBeaconState = null;
     this.beaconGlide = null;
 
     this.painted = [];
@@ -163,6 +164,7 @@ export class SpotlightEngine {
   dimForRouteChange() {
     this.cancelPending();
     this.painted = [];
+    this.lastBeaconState = null;
     if (this.layer) {
       this.layer.classList.add('is-route-transitioning');
     }
@@ -176,6 +178,7 @@ export class SpotlightEngine {
     this.dockObserver.disconnect();
     this.uiRoot.style.removeProperty('--director-nav-clearance');
     document.documentElement.style.removeProperty('--director-card-clearance');
+    this.lastBeaconState = null;
     this.hideBeacon();
     if (this.beacon) this.beacon.remove();
     this.coanchored = false;
@@ -661,6 +664,7 @@ export class SpotlightEngine {
     if (this.beacon) {
       this.beacon.hidden = true;
       this.beacon.classList.remove('is-scroll-anchored');
+      this.beacon.style.removeProperty('translate');
       if (this.layer && this.beacon.parentElement !== this.layer) {
         this.layer.appendChild(this.beacon);
       }
@@ -684,11 +688,14 @@ export class SpotlightEngine {
     const y = Math.round(clamp(isFixedAnchor ? rect.bottom - 8 : rect.bottom - 4, 12, innerHeight - (isFixedAnchor ? 10 : 5)));
     const previous = this.beaconTarget;
     const { act, route, key } = this.model;
+    const prevKey = mobileViewport
+      ? (previous?.key ?? this.lastBeaconState?.key)
+      : previous?.key;
     this.beacon.hidden = false;
     if (this.reducedMotion.matches) {
       this.beaconGlide?.cancel();
       this.beaconGlide = null;
-    } else if (key !== previous?.key) {
+    } else if (key !== prevKey) {
       const sameScene = previous && previous.act === act && previous.route === route;
       const [offsetX = 0, offsetY = 0] = getComputedStyle(this.beacon).translate
         .split(' ').map(value => parseFloat(value) || 0);
@@ -711,6 +718,7 @@ export class SpotlightEngine {
       });
     }
     // Scroll and resize move the endpoint without restarting the semantic glide.
+    this.lastBeaconState = { act, route, key };
     this.beaconTarget = { x, y, act, route, key };
     this.beacon.style.setProperty('--flip-x', x > innerWidth - 30 ? '-1' : '1');
     this.beacon.style.setProperty('--flip-y', rect.bottom > innerHeight - 32 ? '-1' : '1');
