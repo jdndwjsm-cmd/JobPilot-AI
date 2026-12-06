@@ -20,7 +20,7 @@ import { parseRows } from '../model.mjs';
 import { canProcessJob, isWaitingToContact } from './ui/free-mode.mjs';
 import { filteredJobs, importSelection, nextBoardJob, syncImportSelection } from './ui/product-tools.mjs';
 import { draftTaskLabels } from '../api.mjs';
-import { SpotlightEngine } from './engine/spotlight.mjs';
+import { SpotlightEngine } from './engine/spotlight.mjs?v=v23.2.2';
 import { TourDirector } from './engine/tour.mjs';
 import {
   activeChatJob,
@@ -50,6 +50,10 @@ const spotlight = new SpotlightEngine(scrimRoot, uiRoot);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const singleColumnDetail = window.matchMedia('(max-width: 900px)');
 const mobileViewport = window.matchMedia('(max-width: 760px)');
+const isEmbeddedFrame = (() => {
+  try { return window.self !== window.top; } catch { return true; }
+})();
+if (isEmbeddedFrame) document.documentElement.classList.add('is-embedded-frame');
 const freeExitFallback = 300;
 const freeEnterFallback = 490;
 
@@ -718,6 +722,7 @@ function syncDirectorUI() {
       wrap.innerHTML = renderOpeningOverview(canResume && !tourResetReady).trim();
       overviewEl = wrap.firstElementChild;
       uiRoot.appendChild(overviewEl);
+      overviewEl.scrollTop = 0;
       overviewEl.querySelector('[data-tour-id="overview-start-btn"]')?.focus({ preventScroll: true });
     }
     return;
@@ -738,6 +743,7 @@ function syncDirectorUI() {
       wrap.innerHTML = renderFinaleDossier(state).trim();
       finaleEl = wrap.firstElementChild;
       uiRoot.appendChild(finaleEl);
+      finaleEl.scrollTop = 0;
       finaleEl.querySelector('[data-tour-id="finale-personal-btn"]')?.focus({ preventScroll: true });
     }
     return;
@@ -2734,6 +2740,7 @@ document.addEventListener('input', event => {
 });
 
 document.addEventListener('submit', event => {
+  if (event.target?.method === 'dialog' || event.target?.closest?.('.portfolio-fallback-dialog')) return;
   if (retired || leaving || scopeChanging || appEl.inert) { event.preventDefault(); return; }
   const form = event.target.closest('[data-form]');
   if (!form) return;

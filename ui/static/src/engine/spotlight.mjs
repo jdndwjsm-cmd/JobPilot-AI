@@ -19,14 +19,19 @@ function visibleRect(el, pad = 8, customTopBound = null, customBottomBound = nul
 
 function clipRect(r, pad, customTopBound, customBottomBound) {
   if (r.width < 4 || r.height < 4) return null;
+  const vv = window.visualViewport;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const topBound = customTopBound !== null ? customTopBound : (vw <= 760 ? 104 : 62);
-  const bottomBound = customBottomBound ?? vh - 6;
+  const vLeft = vw <= 760 && vv ? vv.offsetLeft : 0;
+  const vRight = vw <= 760 && vv ? vLeft + vv.width : vw;
+  const vTop = vw <= 760 && vv ? vv.offsetTop : 0;
+  const vBottom = vw <= 760 && vv ? vTop + vv.height : vh;
+  const topBound = customTopBound !== null ? customTopBound : (vw <= 760 ? Math.max(104, vTop) : 62);
+  const bottomBound = customBottomBound ?? vBottom - 6;
   if (customBottomBound !== null && (r.bottom <= topBound || r.top >= bottomBound)) return null;
-  const left = clamp(r.left - pad, 6, vw - 6);
+  const left = clamp(r.left - pad, vLeft + 6, vRight - 6);
   const top = clamp(r.top - pad, topBound, bottomBound);
-  const right = clamp(r.right + pad, left + 4, vw - 6);
+  const right = clamp(r.right + pad, left + 4, vRight - 6);
   const bottom = clamp(r.bottom + pad, top + 4, bottomBound);
   if (right - left < 8 || bottom - top < 8) return null;
   return { left, top, right, bottom, width: right - left, height: bottom - top };
@@ -93,14 +98,16 @@ export class SpotlightEngine {
     this.selectionCount = 0;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.boundSchedule = () => this.scheduleLayout();
+    this.boundScroll = () => this.syncOnScroll();
+    this.coanchored = false;
     this.mobileMedia = window.matchMedia('(max-width: 760px)');
     this.dockObserver = new ResizeObserver(this.boundSchedule);
     window.visualViewport?.addEventListener('resize', this.boundSchedule, { passive: true });
-    window.visualViewport?.addEventListener('scroll', this.boundSchedule, { passive: true });
+    window.visualViewport?.addEventListener('scroll', this.boundScroll, { passive: true });
 
     this.reducedMotion.addEventListener('change', this.boundSchedule);
     window.addEventListener('resize', this.boundSchedule, { passive: true });
-    window.addEventListener('scroll', this.boundSchedule, { passive: true, capture: true });
+    window.addEventListener('scroll', this.boundScroll, { passive: true, capture: true });
   }
 
   ensureDOM() {
@@ -168,7 +175,10 @@ export class SpotlightEngine {
     this.cancelPending();
     this.dockObserver.disconnect();
     this.uiRoot.style.removeProperty('--director-nav-clearance');
+    document.documentElement.style.removeProperty('--director-card-clearance');
     this.hideBeacon();
+    if (this.beacon) this.beacon.remove();
+    this.coanchored = false;
     this.model = null;
     this.lastKey = '';
     this.lastRoute = '';
@@ -178,8 +188,9 @@ export class SpotlightEngine {
       this.layer = null;
       this.svg = null;
     }
-    for (const el of document.querySelectorAll('[data-director-active]')) {
+    for (const el of document.querySelectorAll('[data-director-active], [data-director-ring]')) {
       el.removeAttribute('data-director-active');
+      el.removeAttribute('data-director-ring');
     }
   }
 
@@ -193,13 +204,24 @@ export class SpotlightEngine {
     this.ensureDOM();
     this.layer.classList.remove('is-route-transitioning');
 
-    for (const el of document.querySelectorAll('[data-director-active]')) {
+    for (const el of document.querySelectorAll('[data-director-active], [data-director-ring]')) {
       el.removeAttribute('data-director-active');
+      el.removeAttribute('data-director-ring');
     }
     const mobileViewport = window.innerWidth <= 760;
     const targetSel = mobileViewport && model.mobileTarget ? model.mobileTarget : model.target;
     const primaryEl = targetSel ? document.querySelector(targetSel) : null;
-    if (primaryEl && !model.drawSightline) primaryEl.setAttribute('data-director-active', 'true');
+    const regionSel = mobileViewport && model.mobileRegion ? model.mobileRegion : model.region;
+    this.coanchored = mobileViewport
+      && Boolean(primaryEl)
+      && !model.drawSightline
+      && primaryEl.matches('button, a, .board-row')
+      && !model.readingRegion
+      && !(model.allowTallRegion && regionSel && regionSel !== targetSel);
+    if (primaryEl && !model.drawSightline) {
+      primaryEl.setAttribute('data-director-active', 'true');
+      if (this.coanchored) primaryEl.setAttribute('data-director-ring', 'coanchored');
+    }
 
     const routeChanged = this.lastRoute !== model.route;
     const scrollEl = (mobileViewport && model.mobileScrollTarget ? document.querySelector(mobileViewport && model.mobileScrollTarget ? model.mobileScrollTarget : '') : null)
@@ -214,16 +236,19 @@ export class SpotlightEngine {
       }
     } else {
       this.uiRoot.style.removeProperty('--director-nav-clearance');
+      document.documentElement.style.removeProperty('--director-card-clearance');
       document.querySelector('.app-shell')?.style.removeProperty('--director-card-clearance');
     }
 
     let initiatedScroll = false;
     if (stepChanged && scrollEl && !model.skipAutoScroll && mobileViewport) {
       const { top, bottom } = this.mobileReadingBounds();
+      const safeTop = top + 10;
+      const safeBot = Math.max(safeTop + 20, bottom - 14);
       const r = scrollEl.getBoundingClientRect();
-      const fits = r.height <= bottom - top;
-      const delta = r.top < top || (!fits && r.top >= bottom)
-        ? r.top - top : fits && r.bottom > bottom ? r.bottom - bottom : 0;
+      const fits = r.height <= safeBot - safeTop;
+      const delta = r.top < safeTop || (!fits && r.top >= safeBot)
+        ? r.top - safeTop : fits && r.bottom > safeBot ? r.bottom - safeBot : 0;
       if (Math.abs(delta) >= 1) {
         initiatedScroll = true;
         window.scrollBy({ top: delta, behavior: this.reducedMotion.matches ? 'instant' : 'smooth' });
@@ -298,6 +323,15 @@ export class SpotlightEngine {
   scheduleLayout() {
     this.geometryDirty = true;
     this.queuePaint();
+  }
+
+  syncOnScroll() {
+    if (!this.model || !this.svg) return;
+    cancelAnimationFrame(this.layoutFrame);
+    this.layoutFrame = 0;
+    this.geometryDirty = false;
+    this.geometry = this.measureGeometry();
+    if (this.geometry) this.paintFrame(performance.now(), this.geometry);
   }
 
   queuePaint() {
@@ -522,8 +556,11 @@ export class SpotlightEngine {
     const stage = this.uiRoot.querySelector('.director-stage-pill')?.getBoundingClientRect();
     const tabs = shell?.querySelector('.mobile-detail-tabs')?.getBoundingClientRect();
     const card = this.uiRoot.querySelector('.director-story-card')?.getBoundingClientRect();
-    const dockClearance = Math.ceil((card?.height ?? 0) + navHeight + 24);
+    const dockClearance = Math.max(180, Math.ceil((card?.height ?? 84) + navHeight + 36));
     const padding = `${dockClearance}px`;
+    if (document.documentElement.style.getPropertyValue('--director-card-clearance') !== padding) {
+      document.documentElement.style.setProperty('--director-card-clearance', padding);
+    }
     if (shell && shell.style.getPropertyValue('--director-card-clearance') !== padding) {
       shell.style.setProperty('--director-card-clearance', padding);
     }
@@ -586,9 +623,15 @@ export class SpotlightEngine {
       this.ring1.classList.toggle('is-section-frame', Boolean(this.model.allowTallRegion && !this.model.readingRegion));
     }
 
+    const svgRect = this.svg.getBoundingClientRect();
+    const toSvgRect = box => {
+      if (!box || (svgRect.left === 0 && svgRect.top === 0)) return box;
+      const left = box.left - svgRect.left;
+      const top = box.top - svgRect.top;
+      return { left, top, right: left + box.width, bottom: top + box.height, width: box.width, height: box.height };
+    };
+
     if (targetBox && primaryEl && !this.model.drawSightline && this.model.id !== 'analysis-running') {
-      this.beacon.hidden = false;
-      // Keep the spotlight on its reading region while the cursor points at the action.
       const pointerSelectors = {
         'analysis-run': '[data-tour-id="analysis-start-btn"]',
         'analysis-receipt': '[data-tour-id="analysis-to-board-btn"]',
@@ -597,30 +640,48 @@ export class SpotlightEngine {
       };
       const selector = pointerSelectors[this.model.id];
       const anchor = selector && (primaryEl.querySelector(selector) || document.querySelector(selector));
-      const rect = (anchor || primaryEl).getBoundingClientRect();
-      if (rect.bottom <= 0 || rect.top >= innerHeight || !rect.width || !rect.height) {
+      const anchorEl = anchor || primaryEl;
+      const rect = anchorEl.getBoundingClientRect();
+      const topVis = mobileViewport && !this.model.allowNavTarget ? (bounds?.top ?? 0) - 10 : 0;
+      const botVis = mobileViewport && !this.model.allowNavTarget ? (bounds?.bottom ?? innerHeight) + 10 : innerHeight;
+      if (rect.bottom <= topVis || rect.top >= botVis || !rect.width || !rect.height) {
         this.hideBeacon();
       } else {
-        this.placeBeacon(rect);
+        this.placeBeacon(rect, anchorEl);
       }
     } else {
       this.hideBeacon();
     }
 
     this.positionCard(hole1, hole2, holeRail, this.model.preferredSide, sightSrc, sightDst);
-    return [hole1, hole2, holeRail, sightSrc, sightDst];
+    return [toSvgRect(hole1), toSvgRect(hole2), toSvgRect(holeRail), toSvgRect(sightSrc), toSvgRect(sightDst)];
   }
 
   hideBeacon() {
-    if (this.beacon) this.beacon.hidden = true;
+    if (this.beacon) {
+      this.beacon.hidden = true;
+      this.beacon.classList.remove('is-scroll-anchored');
+      if (this.layer && this.beacon.parentElement !== this.layer) {
+        this.layer.appendChild(this.beacon);
+      }
+    }
     this.beaconGlide?.cancel();
     this.beaconGlide = null;
     this.beaconTarget = null;
   }
 
-  placeBeacon(rect) {
-    const x = Math.round(clamp(rect.right - Math.min(18, rect.width / 3), 4, innerWidth - 6));
-    const y = Math.round(clamp(rect.bottom - 4, 4, innerHeight - 5));
+  placeBeacon(rect, anchorEl = null) {
+    const mobileViewport = this.mobileMedia.matches;
+    const isFixedAnchor = Boolean(anchorEl?.closest('.mobile-nav, .director-stage-pill, .director-story-card'));
+    const scrollAnchored = mobileViewport && !isFixedAnchor;
+    const hostTarget = scrollAnchored ? document.body : this.layer;
+    if (hostTarget && this.beacon.parentElement !== hostTarget) {
+      hostTarget.appendChild(this.beacon);
+    }
+    this.beacon.classList.toggle('is-scroll-anchored', scrollAnchored);
+
+    const x = Math.round(clamp(rect.right - Math.min(18, rect.width / 3), 12, innerWidth - (isFixedAnchor ? 18 : 6)));
+    const y = Math.round(clamp(isFixedAnchor ? rect.bottom - 8 : rect.bottom - 4, 12, innerHeight - (isFixedAnchor ? 10 : 5)));
     const previous = this.beaconTarget;
     const { act, route, key } = this.model;
     this.beacon.hidden = false;
@@ -653,8 +714,8 @@ export class SpotlightEngine {
     this.beaconTarget = { x, y, act, route, key };
     this.beacon.style.setProperty('--flip-x', x > innerWidth - 30 ? '-1' : '1');
     this.beacon.style.setProperty('--flip-y', rect.bottom > innerHeight - 32 ? '-1' : '1');
-    this.beacon.style.left = x + 'px';
-    this.beacon.style.top = y + 'px';
+    this.beacon.style.left = (scrollAnchored ? x + window.scrollX : x) + 'px';
+    this.beacon.style.top = (scrollAnchored ? y + window.scrollY : y) + 'px';
   }
 
   paintFrame(now, target) {
@@ -674,8 +735,9 @@ export class SpotlightEngine {
       ? target.map((box, i) => followRect(motion.from[i], motion.target[i], box, EASE(elapsed)))
       : target;
     const [cur1, cur2, curRail, curSrc, curDst] = this.painted;
-    this.setRect(this.maskRect1, cur1);
-    this.setRect(this.ring1, cur1);
+    const hideSvgRing1 = this.mobileMedia.matches && this.coanchored;
+    this.setRect(this.maskRect1, hideSvgRing1 ? null : cur1);
+    this.setRect(this.ring1, hideSvgRing1 ? null : cur1);
     this.setRect(this.maskRect2, cur2);
     this.setRect(this.ring2, cur2);
     this.setRect(this.maskRectRail, curRail);
