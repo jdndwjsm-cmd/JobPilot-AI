@@ -16,7 +16,7 @@ import {
   filteredJobs, nextBoardJob, boardTools, postingScopeAction, evaluationHistory, draftVersions,
 } from './product-tools.mjs';
 import { CHAPTERS } from '../engine/tour.mjs';
-import { PORTFOLIO_URL } from '../config/portfolio.mjs';
+import { PORTFOLIO_URL } from '../config/portfolio.mjs?v=v23.2.1';
 import { dossierEvidenceArt, icon } from './icons.mjs';
 import {
   FREE_NAV_ITEMS,

@@ -1,5 +1,5 @@
 import { icon } from './ui/icons.mjs';
-import { PORTFOLIO_URL } from './config/portfolio.mjs';
+import { PORTFOLIO_URL } from './config/portfolio.mjs?v=v23.2.1';
 import { APIStore, canCommit, usableFact, views } from './engine/api-store.mjs';
 import {
   SerialBatchController,
@@ -36,7 +36,7 @@ import {
   renderStoryCardInner,
   syncDetailSelection,
   syncAnalysisView,
-} from './ui/views.mjs';
+} from './ui/views.mjs?v=v23.2.1';
 
 const appEl = document.getElementById('app');
 const scrimRoot = document.getElementById('director-scrim-root');
@@ -570,6 +570,118 @@ function showToast(message, tone = 'success') {
   toastRoot.append(status);
   placeMobileToast();
   toastTimer = setTimeout(clearToast, tone === 'success' ? 2600 : 7000);
+}
+
+let portfolioFallbackDialogEl = null;
+
+function ensurePortfolioFallbackDialog() {
+  if (portfolioFallbackDialogEl && portfolioFallbackDialogEl.isConnected) return portfolioFallbackDialogEl;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'portfolio-fallback-dialog';
+  dialog.setAttribute('closedby', 'any');
+  dialog.setAttribute('aria-labelledby', 'portfolio-fallback-title');
+
+  const title = document.createElement('h2');
+  title.id = 'portfolio-fallback-title';
+  title.className = 'portfolio-fallback-title';
+  title.textContent = '未能自动打开项目作品集';
+
+  const desc = document.createElement('p');
+  desc.className = 'portfolio-fallback-desc';
+  desc.textContent = '当前手机或内置浏览器可能拦截了嵌入窗口的新标签页跳转。您可以直接在当前页打开，或复制链接访问：';
+
+  const urlInput = document.createElement('input');
+  urlInput.type = 'text';
+  urlInput.readOnly = true;
+  urlInput.className = 'portfolio-fallback-url';
+  urlInput.setAttribute('aria-label', '项目作品集链接');
+  urlInput.value = PORTFOLIO_URL;
+  urlInput.addEventListener('click', () => urlInput.select());
+
+  const actions = document.createElement('div');
+  actions.className = 'portfolio-fallback-actions';
+
+  const topLink = document.createElement('a');
+  topLink.className = 'btn primary';
+  topLink.href = PORTFOLIO_URL;
+  topLink.target = '_top';
+  topLink.rel = 'noopener noreferrer';
+  topLink.setAttribute('autofocus', '');
+  topLink.textContent = '当前页打开作品集 →';
+
+  const row = document.createElement('div');
+  row.className = 'portfolio-fallback-row';
+
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'btn secondary';
+  copyBtn.textContent = '复制链接';
+
+  const form = document.createElement('form');
+  form.method = 'dialog';
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'submit';
+  closeBtn.className = 'btn subtle';
+  closeBtn.textContent = '关闭';
+  form.append(closeBtn);
+
+  row.append(copyBtn, form);
+  actions.append(topLink, row);
+
+  const status = document.createElement('p');
+  status.className = 'portfolio-fallback-status';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(PORTFOLIO_URL);
+      } else {
+        urlInput.select();
+        document.execCommand('copy');
+      }
+      status.textContent = '已复制作品集链接，可在浏览器粘贴打开。';
+    } catch {
+      urlInput.select();
+      status.textContent = '已选中链接，请长按或复制后在浏览器打开。';
+    }
+  });
+
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+    dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e)) dialog.close(); });
+  }
+
+  dialog.addEventListener('close', () => {
+    dialog.returnValue = '';
+    status.textContent = '';
+  });
+
+  dialog.append(title, desc, urlInput, actions, status);
+  document.body.append(dialog);
+  portfolioFallbackDialogEl = dialog;
+  return dialog;
+}
+
+function openPortfolioExternal() {
+  let popup = null;
+  try {
+    popup = window.open(PORTFOLIO_URL, '_blank');
+  } catch {
+    popup = null;
+  }
+  if (popup && !popup.closed) {
+    try { popup.opener = null; } catch {}
+    return;
+  }
+  const dialog = ensurePortfolioFallbackDialog();
+  if (!dialog.open) dialog.showModal();
 }
 
 /**
@@ -2467,12 +2579,7 @@ document.addEventListener('click', event => {
     }
     if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
-      const popup = window.open(PORTFOLIO_URL, '_blank', 'noopener,noreferrer');
-      if (!popup) {
-        showToast('浏览器拦截了新标签页，请允许弹窗后重试。', 'warning');
-        return;
-      }
-      try { popup.opener = null; } catch {}
+      openPortfolioExternal();
       return;
     }
     return;
