@@ -2,7 +2,7 @@
 
 JobPilot AI 是一个求职工作台。导入岗位说明后，可以查看匹配判断和原文依据、决定哪些岗位值得联系、用已核验经历起草沟通文案，并跟踪后续进度。
 
-**v1.0.2** · [在线体验](https://www.modelscope.cn/studios/Liming1216/JobPilot-AI)（免费纯模拟，无需模型 Key），也可按下文在本机运行。请只使用示例或非敏感资料，避免输入私人简历和联系方式。
+**v1.0.3** · [在线体验](https://www.modelscope.cn/studios/Liming1216/JobPilot-AI)（免费纯模拟，无需模型 Key） · [个人作品集](https://www.modelscope.cn/studios/Liming1216/JobPilot-AI-Portfolio)，也可按下文在本机运行。请只使用示例或非敏感资料，避免输入私人简历和联系方式。
 
 ## 3 分钟体验
 
