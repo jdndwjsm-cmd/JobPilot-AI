@@ -92,7 +92,7 @@ c3690daf397305aa67d6ebed33a29ffea4649b294ca31d655f269d9b926f8fdf  ui/static/src/
 de0ac366eba3bff30d2dc8f157d94e9fbb1c1ce7a8722f71f6ec6e72e092732b  ui/static/src/engine/sandbox.mjs
 3a5d0f3dd90eede28d80cfea55910e59bfd75d0d61fbcfea765b5b69c43cb2ad  ui/static/src/engine/spotlight.mjs
 8c72cec65edccb78873c80c75280d8ab1b09c1f203087742142f857c5c5f8648  ui/static/src/engine/tour.mjs
-7b2a428b312c82c0f28f4d0cb67a640a6e98001de3546748251c8fd50e99e507  ui/static/src/main.mjs
+92dc8e5f3eb79cc538227c8010a28e3be68c705a1be17bf52f701be530f4ebfe  ui/static/src/main.mjs
 dbe32add6ceb248deec7c643cee3a8083ffd83ee2af893d02ab883cd63efd527  ui/static/src/ui/free-mode.mjs
 fba675988c2b74e441cde1e2d966a37ba8db01e9ba8e8b27b536a3ef0bc5c6ba  ui/static/src/ui/icons.mjs
 9cd4b22aaf8488e7da5b2bc20a2ba535538c8b7bd1b2d584ff7e563f3f42c07c  ui/static/src/ui/product-tools.mjs

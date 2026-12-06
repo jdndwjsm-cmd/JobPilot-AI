@@ -798,7 +798,7 @@ function syncDirectorUI() {
     drawSightline: step.drawSightline && !singleColumnDetail.matches,
     mobileScrollTarget: phone && step.id === 'analysis-receipt'
       ? '[data-tour-id="analysis-to-board-btn"]' : step.mobileScrollTarget,
-    skipAutoScroll: step.id === 'detail-evidence' || (step.act === 3 && spotlight.model?.route === 'analysis'
+    skipAutoScroll: Boolean(step.skipAutoScroll) || step.id === 'detail-evidence' || (step.act === 3 && spotlight.model?.route === 'analysis'
       && !(phone && step.id === 'analysis-receipt')),
     key: `${step.id === 'analysis-running' ? 'analysis-run' : step.id}|${state.route}|${step.drawSightline ? activeEv : ''}|${sandbox.tutorial.runNumber}`,
   });
