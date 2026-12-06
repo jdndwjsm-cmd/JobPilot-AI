@@ -733,6 +733,31 @@
   border-top: 1px solid var(--line);
 }
 
+.finale-actions .finale-portfolio-link {
+  margin-inline-start: auto;
+  min-height: 44px;
+  border-radius: 9px;
+  padding-inline: 18px;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+@media (max-width: 680px) {
+  .finale-actions {
+    gap: 8px;
+  }
+  .finale-actions .finale-portfolio-link {
+    margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 400px) {
+  .finale-actions .primary,
+  .finale-actions .finale-portfolio-link {
+    flex: 1 1 100%;
+  }
+}
+
 @media (min-width: 901px) {
   .detail-jd-pane .jd-body {
     max-height: calc(100dvh - 187px);
@@ -1044,7 +1069,4 @@
 }
 @media (max-width:760px) {
   .director-story-card:is([data-step="analysis-run"],[data-step="analysis-running"],[data-step="analysis-receipt"]) .story-instruction { min-block-size:2lh; }
-  .director-story-card[data-step="portfolio-handoff"] { max-height: min(44dvh, 260px); }
-  .director-story-card[data-step="portfolio-handoff"] .story-cta-row-dual { gap: 8px; }
-  .director-story-card[data-step="portfolio-handoff"] .story-cta-row-dual .btn { flex: 1 1 auto; }
 }

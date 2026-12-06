@@ -197,10 +197,10 @@ export const STEPS = Object.freeze({
   'portfolio-handoff': {
     act: 5,
     route: 'chat',
-    receipt: '业务演练完成 · 最后一步',
-    title: '探索完整的 JobPilot AI',
-    instruction: '你可以继续体验，也可以前往项目作品集，了解真实生产系统、项目成果与个人贡献。以后随时点击左侧「项目作品集」即可切换。',
-    mobileInstruction: '你可以继续体验，也可以前往项目作品集，了解真实生产系统、项目成果与个人贡献。以后随时点击底部导航中的「作品集」即可切换。',
+    receipt: '业务演练完成',
+    title: '了解完整的 JobPilot AI',
+    instruction: '通过左侧「项目作品集」，可以随时了解真实生产系统、项目成果与个人贡献。',
+    mobileInstruction: '通过底部导航中的「作品集」，可以随时了解真实生产系统、项目成果与个人贡献。',
     target: '[data-portfolio-entry="rail"]',
     mobileTarget: '[data-portfolio-entry="mobile-nav"]',
     region: '[data-portfolio-entry="rail"]',
@@ -208,7 +208,6 @@ export const STEPS = Object.freeze({
     allowNavTarget: true,
     skipAutoScroll: true,
     preferredSide: 'right',
-    actions: 'portfolio-handoff',
   },
 });
 
@@ -251,10 +250,11 @@ export class TourDirector {
   setStep(stepId) {
     if (!this.active) return;
     if (stepId === 'finale') {
+      const enteringFinale = !this.showFinale || this.stepId !== 'finale';
       this.stepId = 'finale';
       this.showOverview = false;
       this.showFinale = true;
-      this.completedCount += 1;
+      if (enteringFinale) this.completedCount += 1;
       return;
     }
     if (STEPS[stepId]) {

@@ -235,6 +235,7 @@ function recover(action, message) {
   sandbox.current().api.close();
   stopEvaluationDisplay();
   batchController.stopOnLeave(sandbox.current(), getBatchState(), '连接中断，已停止后续批量提交。');
+  cancelPortfolioIntroTimer({ resetDwell: true });
   cancelPendingTransition();
   tour.exit();
   spotlight.hide();
@@ -297,72 +298,89 @@ function isFreeMode() {
   return !tour.active && !sandbox.isTutorial();
 }
 
-let handoffCompleting = false;
+const PORTFOLIO_INTRO_DWELL_MS = 2400;
+const PORTFOLIO_INTRO_REDUCED_DWELL_MS = 1500;
+let portfolioIntroToken = 0;
+let portfolioIntroTimer = 0;
+let portfolioIntroDeadline = 0;
+let portfolioIntroRemainingMs = 0;
+let portfolioIntroRunning = false;
+let portfolioIntroSeen = false;
 
-async function completePortfolioHandoff({ focusProfile = true, control = null } = {}) {
-  if (retired || !tour.active || tour.stepId !== 'portfolio-handoff' || !sandbox.isTutorial()) return false;
-  if (scopeChanging || leaving || handoffCompleting) return false;
-  handoffCompleting = true;
-  scopeChanging = true;
-  leaving = true;
-  const controls = storyCardEl
-    ? [...storyCardEl.querySelectorAll('[data-tour-id="tour-continue-btn"], [data-tour-id="tour-portfolio-btn"]')]
-    : [];
-  for (const el of controls) {
-    el.setAttribute('aria-disabled', 'true');
-    if ('disabled' in el) el.disabled = true;
+function cancelPortfolioIntroTimer({ resetDwell = true } = {}) {
+  ++portfolioIntroToken;
+  portfolioIntroRunning = false;
+  if (portfolioIntroTimer) {
+    clearTimeout(portfolioIntroTimer);
+    portfolioIntroTimer = 0;
   }
-  control?.setAttribute('aria-busy', 'true');
-  announce('正在进入我的工作区');
-  let timeoutId;
-  try {
-    await Promise.race([
-      sandbox.enter('personal', { reload: true }),
-      new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error('切换个人工作区超时，请重试。')), 6000);
-      }),
-    ]);
-    if (retired) return false;
-    try {
-      localStorage.setItem(tourCompletedKey, '1');
-      sessionStorage.removeItem(tourPositionKey);
-    } catch {}
-    canResume = false;
-    tourResetReady = false;
-    state.ui.profileDraft = null;
-    state.ui.profileJustFilled = false;
-    state.ui.taskStatus = '';
-    state.ui.analysisPending = false;
-    state.ui.spaceMenuOpen = false;
-    state.ui.spaceMenuOrigin = '';
-    tour.exit();
-    handoffCompleting = false;
-    scopeChanging = false;
-    leaving = false;
-    transitionToRoute('profile', () => {
-      if (focusProfile) {
-        document.getElementById('content')?.focus({ preventScroll: true });
-      }
-    });
-    return true;
-  } catch (error) {
-    sandbox.invalidate();
-    handoffCompleting = false;
-    scopeChanging = false;
-    leaving = false;
-    if (!retired) {
-      for (const el of controls) {
-        el.removeAttribute('aria-disabled');
-        el.removeAttribute('aria-busy');
-        if ('disabled' in el) el.disabled = false;
-      }
-      control?.removeAttribute('aria-busy');
-      showToast(`${connectionError(error)} 请重试进入我的工作区。`, 'error');
+  portfolioIntroDeadline = 0;
+  if (resetDwell) portfolioIntroRemainingMs = 0;
+}
+
+function pausePortfolioIntroTimer() {
+  if (portfolioIntroTimer && portfolioIntroDeadline > 0) {
+    portfolioIntroRemainingMs = Math.max(600, portfolioIntroDeadline - Date.now());
+  }
+  cancelPortfolioIntroTimer({ resetDwell: false });
+}
+
+function syncPortfolioIntroLifecycle() {
+  const onHandoff = !retired && !leaving && !scopeChanging && !routeTransitioning
+    && tour.active && !tour.paused && !tour.showOverview && !tour.showFinale
+    && tour.stepId === 'portfolio-handoff' && state.route === 'chat' && sandbox.isTutorial();
+  if (!onHandoff) {
+    if (tour.paused && tour.active && !tour.showOverview && !tour.showFinale && tour.stepId === 'portfolio-handoff') {
+      pausePortfolioIntroTimer();
+    } else {
+      cancelPortfolioIntroTimer({ resetDwell: true });
     }
-    return false;
-  } finally {
-    clearTimeout(timeoutId);
+    return;
   }
+  if (document.hidden) {
+    pausePortfolioIntroTimer();
+    return;
+  }
+  if (portfolioIntroRunning) return;
+  const token = ++portfolioIntroToken;
+  portfolioIntroRunning = true;
+  const settleAnimations = async () => {
+    const animPromises = [];
+    if (spotlight.beaconGlide?.finished) animPromises.push(spotlight.beaconGlide.finished);
+    if (storyCardEl?.isConnected) {
+      for (const anim of storyCardEl.getAnimations()) {
+        if (anim.finished) animPromises.push(anim.finished);
+      }
+    }
+    if (animPromises.length && !reducedMotion.matches) {
+      await Promise.race([
+        Promise.allSettled(animPromises),
+        new Promise(resolve => setTimeout(resolve, 900)),
+      ]);
+    }
+  };
+  void settleAnimations().then(() => {
+    if (token !== portfolioIntroToken || retired || leaving || scopeChanging || document.hidden) return;
+    if (!tour.active || tour.paused || tour.showOverview || tour.showFinale || tour.stepId !== 'portfolio-handoff' || state.route !== 'chat') return;
+    const defaultDwell = reducedMotion.matches ? PORTFOLIO_INTRO_REDUCED_DWELL_MS : PORTFOLIO_INTRO_DWELL_MS;
+    const dwellMs = portfolioIntroRemainingMs > 0 ? portfolioIntroRemainingMs : defaultDwell;
+    portfolioIntroRemainingMs = dwellMs;
+    portfolioIntroDeadline = Date.now() + dwellMs;
+    portfolioIntroTimer = setTimeout(() => {
+      if (token !== portfolioIntroToken) return;
+      portfolioIntroTimer = 0;
+      portfolioIntroRunning = false;
+      portfolioIntroDeadline = 0;
+      portfolioIntroRemainingMs = 0;
+      if (retired || leaving || scopeChanging || document.hidden) return;
+      if (!tour.active || tour.paused || tour.showOverview || tour.showFinale || tour.stepId !== 'portfolio-handoff' || state.route !== 'chat' || !sandbox.isTutorial()) return;
+      portfolioIntroSeen = true;
+      clearToast();
+      tour.setStep('finale');
+      announce('已打开本轮演练总结');
+      renderImmediate();
+    }, dwellMs);
+  });
 }
 
 function recordFreeMotion(entry) {
@@ -537,6 +555,7 @@ function persistPosition() {
         workspace: ws.api.workspace, step: tour.stepId, paused: tour.paused,
         jobId: ws.selectedJobId, chatJobId: ws.chatSelectedJobId,
         evidence: ws.activeEvidenceId, cited: ws.draftCitationExpanded,
+        portfolioIntroSeen: Boolean(tour.showFinale || portfolioIntroSeen),
       }));
     } catch {}
   }
@@ -645,6 +664,7 @@ function syncDirectorUI() {
   if (retired) return;
   appEl.inert = Boolean(tour.active && (tour.showOverview || tour.showFinale));
   if (!tour.active) {
+    cancelPortfolioIntroTimer({ resetDwell: true });
     uiRoot.innerHTML = '';
     overviewEl = null;
     stagePillEl = null;
@@ -661,6 +681,7 @@ function syncDirectorUI() {
 
   // 0. Opening Flow Overview (Act 0)
   if (tour.showOverview) {
+    cancelPortfolioIntroTimer({ resetDwell: true });
     if (stagePillEl) { stagePillEl.remove(); stagePillEl = null; }
     if (storyCardEl) { storyCardEl.remove(); storyCardEl = null; }
     if (pausedPillEl) { pausedPillEl.remove(); pausedPillEl = null; }
@@ -681,6 +702,8 @@ function syncDirectorUI() {
 
   // 1. Closing Outcome Review (Finale)
   if (tour.showFinale) {
+    portfolioIntroSeen = true;
+    cancelPortfolioIntroTimer({ resetDwell: true });
     if (stagePillEl) { stagePillEl.remove(); stagePillEl = null; }
     if (storyCardEl) { storyCardEl.remove(); storyCardEl = null; }
     if (pausedPillEl) { pausedPillEl.remove(); pausedPillEl = null; }
@@ -690,7 +713,7 @@ function syncDirectorUI() {
       wrap.innerHTML = renderFinaleDossier(state).trim();
       finaleEl = wrap.firstElementChild;
       uiRoot.appendChild(finaleEl);
-      finaleEl.querySelector('[data-tour-id="finale-next-btn"]')?.focus({ preventScroll: true });
+      finaleEl.querySelector('[data-tour-id="finale-personal-btn"]')?.focus({ preventScroll: true });
     }
     return;
   } else if (finaleEl) {
@@ -714,6 +737,8 @@ function syncDirectorUI() {
 
   // 3. Paused mode vs Active Spotlight + Story Card
   if (tour.paused) {
+    if (tour.stepId === 'portfolio-handoff') pausePortfolioIntroTimer();
+    else cancelPortfolioIntroTimer({ resetDwell: true });
     if (storyCardEl) { storyCardEl.remove(); storyCardEl = null; }
     spotlight.hide();
     if (!pausedPillEl || !pausedPillEl.isConnected) {
@@ -740,6 +765,7 @@ function syncDirectorUI() {
     if (preview && !canCommit(preview)) step.target = '[data-tour-id="import-back-btn"]';
   }
   if (!step) {
+    cancelPortfolioIntroTimer({ resetDwell: true });
     if (storyCardEl) { storyCardEl.remove(); storyCardEl = null; }
     spotlight.hide();
     return;
@@ -762,7 +788,7 @@ function syncDirectorUI() {
     storyCardEl.dataset.stepKey = cardKey;
     const previousToggle = storyCardEl.querySelector('.director-story-toggle');
     const restoreFocus = phone && previousToggle === document.activeElement;
-    const expanded = phone && (previousToggle ? previousToggle.getAttribute('aria-expanded') === 'true' : step.actions === 'portfolio-handoff');
+    const expanded = phone && (previousToggle ? previousToggle.getAttribute('aria-expanded') === 'true' : step.id === 'portfolio-handoff');
     storyCardEl.innerHTML = renderStoryCardInner(step);
     storyCardEl.toggleAttribute('data-compact', phone && !expanded);
     if (phone) {
@@ -815,6 +841,7 @@ function syncDirectorUI() {
       }, 320);
     }
   }
+  syncPortfolioIntroLifecycle();
 }
 
 function freeScrollPort() {
@@ -980,6 +1007,7 @@ function openFreshTourOverview() {
   if (retired) return;
   stopEvaluationDisplay();
   batchController.stopOnLeave(sandbox.current(), getBatchState(), '连接中断，已停止后续批量提交。');
+  cancelPortfolioIntroTimer({ resetDwell: true });
   cancelPendingTransition();
   clearToast();
   tour.openOverview();
@@ -1337,6 +1365,8 @@ async function perform(action, control) {
       if (retired) return;
       tourResetReady = true;
       canResume = false;
+      portfolioIntroSeen = false;
+      cancelPortfolioIntroTimer({ resetDwell: true });
       if (action === 'tour:restart') {
         tour.exit();
         transitionToRoute('home', openFreshTourOverview);
@@ -1366,6 +1396,7 @@ async function perform(action, control) {
   }
 
   if (action === 'tour:pause') {
+    if (tour.stepId === 'portfolio-handoff') pausePortfolioIntroTimer();
     tour.pause();
     renderImmediate(); // re-renders rail to unlock navigation links immediately
     return;
@@ -1387,25 +1418,9 @@ async function perform(action, control) {
     return;
   }
 
-  if (action === 'finale:next') {
-    if (!tour.active || !tour.showFinale || !sandbox.isTutorial() || scopeChanging || leaving) return;
-    clearToast();
-    tour.setStep('portfolio-handoff');
-    openingArrivePending = true;
-    announce('业务演练完成，进入最后一步');
-    transitionToRoute('chat', () => {
-      storyCardEl?.querySelector('[data-tour-id="tour-continue-btn"]')?.focus({ preventScroll: true });
-    });
-    return;
-  }
-
-  if (action === 'tour:portfolio-continue') {
-    await completePortfolioHandoff({ focusProfile: true, control });
-    return;
-  }
-
   if (action === 'tour:exit' || action === 'finale:personal' || action === 'scope:personal' || action === 'finale:cases') {
     if (action.startsWith('finale:') && !tour.showFinale) return;
+    cancelPortfolioIntroTimer({ resetDwell: true });
     const focus = action === 'tour:exit' && (tour.showOverview || tour.showFinale);
     if (tour.showFinale) {
       canResume = false;
@@ -1432,6 +1447,13 @@ async function perform(action, control) {
     try {
       await sandbox.enter('personal', { reload: true });
       if (generation !== exitId) return;
+      if (action === 'finale:personal') {
+        portfolioIntroSeen = false;
+        try {
+          localStorage.setItem(tourCompletedKey, '1');
+          sessionStorage.removeItem(tourPositionKey);
+        } catch {}
+      }
       restoreOverviewFocus = focus;
       tourResetReady = false;
       state.ui.profileDraft = null;
@@ -2233,9 +2255,13 @@ async function perform(action, control) {
 
   if (action === 'tour:open-finale') {
     const job = activeChatJob(state);
-    if (!tour.active || tour.showFinale || !job || !ws.drafts[job.id] || !ws.draftCitationExpanded) return;
+    if (!tour.active || tour.showFinale || tour.showOverview || tour.paused || !job || !ws.drafts[job.id] || !ws.draftCitationExpanded) return;
     clearToast();
-    tour.setStep('finale');
+    portfolioIntroSeen = false;
+    cancelPortfolioIntroTimer({ resetDwell: true });
+    tour.setStep('portfolio-handoff');
+    openingArrivePending = true;
+    announce('业务演练完成，通过左侧项目作品集可随时查看真实系统与项目成果');
     renderImmediate();
     return;
   }
@@ -2517,20 +2543,19 @@ document.addEventListener('click', event => {
   }
   const portfolioLink = event.target.closest('a[data-portfolio-link]');
   if (portfolioLink) {
-    if (portfolioLink.getAttribute('aria-disabled') === 'true') {
+    if (portfolioLink.getAttribute('aria-disabled') === 'true'
+        || (tour.active && !tour.paused && !tour.showFinale && sandbox.isTutorial())) {
       event.preventDefault();
       return;
     }
-    if (tour.active && !tour.paused && tour.stepId === 'portfolio-handoff' && sandbox.isTutorial()) {
+    if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
-      if (handoffCompleting || scopeChanging || leaving) return;
-      const popup = window.open(PORTFOLIO_URL, '_blank');
+      const popup = window.open(PORTFOLIO_URL, '_blank', 'noopener,noreferrer');
       if (!popup) {
-        showToast('浏览器拦截了新标签页，请允许弹窗后重试，或点击「继续体验」进入个人工作区。', 'warning');
+        showToast('浏览器拦截了新标签页，请允许弹窗后重试。', 'warning');
         return;
       }
       try { popup.opener = null; } catch {}
-      void completePortfolioHandoff({ focusProfile: false, control: portfolioLink });
       return;
     }
     return;
@@ -2839,11 +2864,13 @@ document.addEventListener('keydown', event => {
     if (tour.showOverview || tour.showFinale) {
       handleAction('tour:exit');
     } else if (!tour.paused) {
+      if (tour.stepId === 'portfolio-handoff') pausePortfolioIntroTimer();
       tour.pause();
       renderImmediate();
     }
   }
 });
+document.addEventListener('visibilitychange', syncPortfolioIntroLifecycle);
 
 // Remeasure only after the responsive breakpoint has changed the rendered tabs.
 singleColumnDetail.addEventListener('change', syncDirectorUI);
@@ -2944,7 +2971,8 @@ window.__JOBPILOT_DIRECTOR__ = {
     view: sandbox.view,
     isTutorial: sandbox.isTutorial(),
     freeMode: isFreeMode(),
-    handoffCompleting,
+    portfolioIntroActive: Boolean(portfolioIntroRunning || portfolioIntroTimer),
+    portfolioIntroSeen,
     route: state.route,
     tourActive: tour.active,
     tourPaused: tour.paused,
@@ -2991,9 +3019,15 @@ async function resumeTutorial() {
     const draft = await sandbox.loadDrafts(job.id);
     if (draft) {
       ws.draftCitationExpanded = Boolean(restored?.cited);
-      step = restored?.step === 'portfolio-handoff' && ws.draftCitationExpanded ? 'portfolio-handoff'
-        : restored?.step === 'finale' && ws.draftCitationExpanded ? 'finale'
-        : ws.draftCitationExpanded ? 'chat-complete-ready' : 'chat-verify';
+      if (restored?.step === 'finale' && ws.draftCitationExpanded && restored?.portfolioIntroSeen) {
+        portfolioIntroSeen = true;
+        step = 'finale';
+      } else if ((restored?.step === 'portfolio-handoff' || restored?.step === 'finale') && ws.draftCitationExpanded) {
+        portfolioIntroSeen = false;
+        step = 'portfolio-handoff';
+      } else {
+        step = ws.draftCitationExpanded ? 'chat-complete-ready' : 'chat-verify';
+      }
     }
   }
   if (retired || ws !== sandbox.current()) return;
@@ -3039,6 +3073,12 @@ async function initialize() {
     if (params.has('recover')) history.replaceState(null, '', location.pathname + location.hash);
     renderImmediate();
     if (params.get('recover') === 'finale:cases') document.querySelector('#experience-picker')?.focus();
+    if (params.get('recover') === 'finale:personal') {
+      try {
+        localStorage.setItem(tourCompletedKey, '1');
+        sessionStorage.removeItem(tourPositionKey);
+      } catch {}
+    }
   } catch (error) {
     if (!retired) recover(recoveryAction, connectionError(error));
   } finally {

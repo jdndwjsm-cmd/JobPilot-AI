@@ -252,7 +252,7 @@ export function renderShell(state) {
   const isFreeMode = !isTutorial && (!tour.active || tour.showOverview);
 
   const tourInActs = tour.active && !tour.showOverview && !tour.showFinale;
-  const tourLockedNav = tourInActs && !tour.paused && !isPortfolioHandoff;
+  const tourLockedNav = tourInActs && !tour.paused;
   const navLocked = tourLockedNav || isTutorial;
   const railView = isTutorial ? 'personal' : sandbox.view;
   const railWs = isTutorial ? (sandbox.personal || ws) : ws;
@@ -2063,7 +2063,7 @@ export function renderStagePillInner(state) {
   if (step?.id === 'portfolio-handoff') {
     return `
       <div class="stage-pill-progress">
-        <span class="stage-label">业务演练完成 · 最后一步</span>
+        <span class="stage-label">业务演练完成 · 作品集入口</span>
         <span class="stage-completed">已完成 5/5</span>
       </div>
       <div class="stage-pill-actions">
@@ -2108,7 +2108,7 @@ export function renderStoryCardInner(step) {
     'analysis-run': '核对岗位与求职画像后，点击「开始单岗分析」。',
     'analysis-receipt': '核对原文依据后，点击「前往工作台查看详情」。',
   };
-  const instruction = (step.actions === 'portfolio-handoff' ? isPhone && step.mobileInstruction : isMobile && step.mobileInstruction)
+  const instruction = (step.id === 'portfolio-handoff' ? isPhone && step.mobileInstruction : isMobile && step.mobileInstruction)
     || analysisInstruction[step.id]
     || step.instruction;
   return `
@@ -2117,16 +2117,7 @@ export function renderStoryCardInner(step) {
       ${step.receipt ? `<p class="story-receipt">${icon('check', 14)} ${esc(step.receipt)}</p>` : ''}
       <h3 class="story-title">${esc(step.title)}</h3>
       <p class="story-instruction">${esc(instruction)}</p>
-      ${step.actions === 'portfolio-handoff' ? `
-        <div class="story-cta-row story-cta-row-dual">
-          <a class="btn btn-portfolio-secondary" href="${esc(PORTFOLIO_URL)}" target="_blank" rel="noopener noreferrer" data-portfolio-link="true" data-tour-id="tour-portfolio-btn">
-            查看项目作品集 ↗
-          </a>
-          <button type="button" class="btn primary" data-act="tour:portfolio-continue" data-tour-id="tour-continue-btn">
-            继续体验
-          </button>
-        </div>
-      ` : step.ctaLabel ? `
+      ${step.ctaLabel ? `
         <div class="story-cta-row">
           <button type="button" class="btn primary btn-block" data-act="${esc(step.ctaAction)}">
             ${esc(step.ctaLabel)} ${icon('right', 15)}
@@ -2205,11 +2196,14 @@ export function renderFinaleDossier(state) {
         </section>
 
         <footer class="finale-actions">
-          <button type="button" class="btn primary btn-lg" data-act="finale:next" data-tour-id="finale-next-btn">
-            下一步 ${icon('right', 17)}
+          <button type="button" class="btn primary btn-lg" data-act="finale:personal" data-tour-id="finale-personal-btn">
+            进入我的工作区 ${icon('right', 17)}
           </button>
           <button type="button" class="btn secondary" data-act="tour:restart" data-tour-id="finale-restart-btn">再体验一次</button>
-          <button type="button" class="btn subtle" data-act="finale:cases">浏览案例</button>
+          <button type="button" class="btn subtle" data-act="finale:cases" data-tour-id="finale-cases-btn">浏览案例</button>
+          <a class="btn btn-portfolio-secondary finale-portfolio-link" href="${esc(PORTFOLIO_URL)}" target="_blank" rel="noopener noreferrer" data-portfolio-link="true" data-tour-id="finale-portfolio-btn">
+            查看项目作品集 ↗
+          </a>
         </footer>
       </div>
     </div>
