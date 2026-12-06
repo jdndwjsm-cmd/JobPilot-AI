@@ -232,9 +232,12 @@ function syncWorkspaceProgress(root, state) {
 
 function renderPortfolioRailSlot(locked = false) {
   return `<div class="rail-portfolio-slot">
-            <a class="rail-portfolio-link${locked ? ' is-tour-locked' : ''}" href="${esc(PORTFOLIO_URL)}" target="_blank" rel="noopener noreferrer" data-portfolio-link="true" data-portfolio-entry="rail"${locked ? ' aria-disabled="true" tabindex="-1"' : ''}>
-              <span class="rail-portfolio-icon" aria-hidden="true">${icon('portfolio', 16)}</span>
-              <span class="rail-portfolio-label">项目作品集</span>
+            <a class="rail-portfolio-link${locked ? ' is-tour-locked' : ''}" href="${esc(PORTFOLIO_URL)}" target="_blank" rel="noopener noreferrer" data-portfolio-link="true" data-portfolio-entry="rail" aria-label="项目作品集：真实系统与项目成果（新标签页打开）" title="项目作品集 · 真实系统与项目成果"${locked ? ' aria-disabled="true" tabindex="-1"' : ''}>
+              <span class="rail-portfolio-icon" aria-hidden="true">${icon('portfolio', 17)}</span>
+              <span class="rail-portfolio-copy">
+                <span class="rail-portfolio-label">项目作品集</span>
+                <span class="rail-portfolio-sub">真实系统与项目成果</span>
+              </span>
               <span class="rail-portfolio-ext" aria-hidden="true">${icon('external', 13)}</span>
             </a>
           </div>`;
@@ -246,7 +249,7 @@ export function renderShell(state) {
   const activeCase = sandbox.activeCase();
   const isTutorial = sandbox.isTutorial();
   const isPortfolioHandoff = tour.active && tour.stepId === 'portfolio-handoff';
-  const isFreeMode = !isTutorial && (!tour.active || tour.showOverview || isPortfolioHandoff);
+  const isFreeMode = !isTutorial && (!tour.active || tour.showOverview);
 
   const tourInActs = tour.active && !tour.showOverview && !tour.showFinale;
   const tourLockedNav = tourInActs && !tour.paused && !isPortfolioHandoff;
@@ -261,7 +264,7 @@ export function renderShell(state) {
   const lockedCls = navLocked ? ' is-tour-locked' : '';
 
   return `
-    <div class="app-shell has-product-navigation has-unified-rail${isFreeMode ? ' mode-free' : ''}${isTutorial ? ' has-tutorial-navigation' : ''}${tourInActs ? ' has-stage-pill' : ''}${tourLockedNav ? ' is-tour-guided' : ''}" ${isFreeMode ? 'data-free-mode="1"' : ''} data-free-space="${esc(railView)}">
+    <div class="app-shell has-product-navigation has-unified-rail${isFreeMode ? ' mode-free' : ''}${isTutorial ? ' has-tutorial-navigation' : ''}${tourInActs ? ' has-stage-pill' : ''}${tourLockedNav ? ' is-tour-guided' : ''}${isPortfolioHandoff && !tour.paused ? ' is-portfolio-handoff' : ''}" ${isFreeMode ? 'data-free-mode="1"' : ''} data-free-space="${esc(railView)}">
       <aside class="rail" aria-label="主导航">
         <div class="rail-head">
           <button type="button" class="brand${lockedCls}" data-act="nav:home" aria-label="JobPilot AI 首页"${lockAttrs}>
@@ -315,7 +318,7 @@ export function renderShell(state) {
             <span>${label}</span>
           </button>`;
         }).join('')}
-        <a class="mobile-nav-item mobile-nav-portfolio${tourLockedNav ? ' is-tour-locked' : ''}" href="${esc(PORTFOLIO_URL)}" target="_blank" rel="noopener noreferrer" data-portfolio-link="true" data-portfolio-entry="mobile-nav" aria-label="项目作品集（新标签页打开）"${tourLockedNav ? ' aria-disabled="true" tabindex="-1"' : ''}>
+        <a class="mobile-nav-item mobile-nav-portfolio${tourLockedNav ? ' is-tour-locked' : ''}" href="${esc(PORTFOLIO_URL)}" target="_blank" rel="noopener noreferrer" data-portfolio-link="true" data-portfolio-entry="mobile-nav" aria-label="项目作品集（新标签页打开）" title="项目作品集（新标签页打开）"${tourLockedNav ? ' aria-disabled="true" tabindex="-1"' : ''}>
           ${icon('portfolio', 17)}
           <span>作品集</span>
         </a>
@@ -2060,10 +2063,13 @@ export function renderStagePillInner(state) {
   if (step?.id === 'portfolio-handoff') {
     return `
       <div class="stage-pill-progress">
-        <span class="stage-label">导览完成 · 最后一步</span>
+        <span class="stage-label">业务演练完成 · 最后一步</span>
         <span class="stage-completed">已完成 5/5</span>
       </div>
       <div class="stage-pill-actions">
+        ${tour.paused
+          ? `<button type="button" class="pill-btn is-accent" data-act="tour:resume">${icon('play', 11)} 继续</button>`
+          : `<button type="button" class="pill-btn" data-act="tour:pause">暂停</button>`}
         <button type="button" class="pill-btn" data-act="tour:restart" title="重置演练并重新开始">重玩</button>
         <button type="button" class="pill-btn" data-act="tour:exit">退出</button>
       </div>
@@ -2199,8 +2205,8 @@ export function renderFinaleDossier(state) {
         </section>
 
         <footer class="finale-actions">
-          <button type="button" class="btn primary btn-lg" data-act="finale:personal" data-tour-id="finale-personal-btn">
-            进入我的工作区 ${icon('right', 17)}
+          <button type="button" class="btn primary btn-lg" data-act="finale:next" data-tour-id="finale-next-btn">
+            下一步 ${icon('right', 17)}
           </button>
           <button type="button" class="btn secondary" data-act="tour:restart" data-tour-id="finale-restart-btn">再体验一次</button>
           <button type="button" class="btn subtle" data-act="finale:cases">浏览案例</button>

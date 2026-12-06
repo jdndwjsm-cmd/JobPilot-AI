@@ -1,4 +1,5 @@
 import { icon } from './ui/icons.mjs';
+import { PORTFOLIO_URL } from './config/portfolio.mjs';
 import { APIStore, canCommit, usableFact, views } from './engine/api-store.mjs';
 import {
   SerialBatchController,
@@ -293,21 +294,74 @@ let restoreOverviewFocus = false;
 let detailAnalysisScroll = null;
 
 function isFreeMode() {
-  return (!tour.active || tour.stepId === 'portfolio-handoff') && !sandbox.isTutorial();
+  return !tour.active && !sandbox.isTutorial();
 }
 
-function completePortfolioHandoff({ focusProfile = true } = {}) {
-  if (!tour.active || tour.stepId !== 'portfolio-handoff') return;
+let handoffCompleting = false;
+
+async function completePortfolioHandoff({ focusProfile = true, control = null } = {}) {
+  if (retired || !tour.active || tour.stepId !== 'portfolio-handoff' || !sandbox.isTutorial()) return false;
+  if (scopeChanging || leaving || handoffCompleting) return false;
+  handoffCompleting = true;
+  scopeChanging = true;
+  leaving = true;
+  const controls = storyCardEl
+    ? [...storyCardEl.querySelectorAll('[data-tour-id="tour-continue-btn"], [data-tour-id="tour-portfolio-btn"]')]
+    : [];
+  for (const el of controls) {
+    el.setAttribute('aria-disabled', 'true');
+    if ('disabled' in el) el.disabled = true;
+  }
+  control?.setAttribute('aria-busy', 'true');
+  announce('正在进入我的工作区');
+  let timeoutId;
   try {
-    localStorage.setItem(tourCompletedKey, '1');
-    sessionStorage.removeItem(tourPositionKey);
-  } catch {}
-  canResume = false;
-  tourResetReady = false;
-  tour.exit();
-  renderImmediate();
-  if (focusProfile) {
-    document.getElementById('content')?.focus({ preventScroll: true });
+    await Promise.race([
+      sandbox.enter('personal', { reload: true }),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('切换个人工作区超时，请重试。')), 6000);
+      }),
+    ]);
+    if (retired) return false;
+    try {
+      localStorage.setItem(tourCompletedKey, '1');
+      sessionStorage.removeItem(tourPositionKey);
+    } catch {}
+    canResume = false;
+    tourResetReady = false;
+    state.ui.profileDraft = null;
+    state.ui.profileJustFilled = false;
+    state.ui.taskStatus = '';
+    state.ui.analysisPending = false;
+    state.ui.spaceMenuOpen = false;
+    state.ui.spaceMenuOrigin = '';
+    tour.exit();
+    handoffCompleting = false;
+    scopeChanging = false;
+    leaving = false;
+    transitionToRoute('profile', () => {
+      if (focusProfile) {
+        document.getElementById('content')?.focus({ preventScroll: true });
+      }
+    });
+    return true;
+  } catch (error) {
+    sandbox.invalidate();
+    handoffCompleting = false;
+    scopeChanging = false;
+    leaving = false;
+    if (!retired) {
+      for (const el of controls) {
+        el.removeAttribute('aria-disabled');
+        el.removeAttribute('aria-busy');
+        if ('disabled' in el) el.disabled = false;
+      }
+      control?.removeAttribute('aria-busy');
+      showToast(`${connectionError(error)} 请重试进入我的工作区。`, 'error');
+    }
+    return false;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -636,7 +690,7 @@ function syncDirectorUI() {
       wrap.innerHTML = renderFinaleDossier(state).trim();
       finaleEl = wrap.firstElementChild;
       uiRoot.appendChild(finaleEl);
-      finaleEl.querySelector('[data-tour-id="finale-personal-btn"]')?.focus({ preventScroll: true });
+      finaleEl.querySelector('[data-tour-id="finale-next-btn"]')?.focus({ preventScroll: true });
     }
     return;
   } else if (finaleEl) {
@@ -781,11 +835,15 @@ function renderApp() {
   document.body.classList.toggle('mode-free', isFreeMode());
   state.ui.profileDraft = profileDrafts.get(profileDraftKey()) || null;
   appEl.innerHTML = renderShell(state);
-  if (tour.active && !tour.paused && !tour.showOverview && !tour.showFinale && tour.stepId !== 'portfolio-handoff') {
+  if (tour.active && !tour.paused && !tour.showOverview && !tour.showFinale) {
     for (const button of appEl.querySelectorAll('#content button[data-act^="nav:"]')) {
       button.disabled = true;
       button.title = '暂停引导后可自由切换页面';
     }
+  }
+  const contentEl = document.getElementById('content');
+  if (contentEl) {
+    contentEl.inert = Boolean(tour.active && !tour.paused && tour.stepId === 'portfolio-handoff');
   }
   if (state.route === 'detail') syncDetailSelection(appEl, state);
   if (scrollTop) {
@@ -886,7 +944,7 @@ function transitionToRoute(nextRoute, afterEnter, options = {}) {
   }
 
   routeTransitioning = true;
-  if (tour.active && !tour.paused && !tour.showOverview && !tour.showFinale && tour.stepId !== 'portfolio-handoff') {
+  if (tour.active && !tour.paused && !tour.showOverview && !tour.showFinale) {
     spotlight.dimForRouteChange();
   } else {
     spotlight.hide();
@@ -1329,19 +1387,25 @@ async function perform(action, control) {
     return;
   }
 
-  if (action === 'tour:portfolio-continue') {
-    completePortfolioHandoff({ focusProfile: true });
+  if (action === 'finale:next') {
+    if (!tour.active || !tour.showFinale || !sandbox.isTutorial() || scopeChanging || leaving) return;
+    clearToast();
+    tour.setStep('portfolio-handoff');
+    openingArrivePending = true;
+    announce('业务演练完成，进入最后一步');
+    transitionToRoute('chat', () => {
+      storyCardEl?.querySelector('[data-tour-id="tour-continue-btn"]')?.focus({ preventScroll: true });
+    });
     return;
   }
 
-  if (action === 'tour:exit' && tour.stepId === 'portfolio-handoff') {
-    completePortfolioHandoff({ focusProfile: true });
+  if (action === 'tour:portfolio-continue') {
+    await completePortfolioHandoff({ focusProfile: true, control });
     return;
   }
 
   if (action === 'tour:exit' || action === 'finale:personal' || action === 'scope:personal' || action === 'finale:cases') {
     if (action.startsWith('finale:') && !tour.showFinale) return;
-    const isFinalePersonal = action === 'finale:personal';
     const focus = action === 'tour:exit' && (tour.showOverview || tour.showFinale);
     if (tour.showFinale) {
       canResume = false;
@@ -1352,7 +1416,7 @@ async function perform(action, control) {
       return;
     }
     if (!tour.showFinale && tour.active && !tour.showOverview) canResume = true;
-    if (!isFinalePersonal) tour.exit();
+    tour.exit();
     leaving = scopeChanging = true;
     if (pending.has(ws)) {
       stopEvaluationDisplay();
@@ -1361,7 +1425,7 @@ async function perform(action, control) {
     }
     const generation = ++exitId;
     control?.setAttribute('aria-busy','true');
-    announce(isFinalePersonal ? '进入我的工作区' : '正在退出教程');
+    announce('正在退出教程');
     const timer = setTimeout(() => {
       if (generation === exitId) recover(action, '连接超时，请重试。');
     }, 700);
@@ -1376,13 +1440,7 @@ async function perform(action, control) {
       state.ui.analysisPending = false;
       state.ui.spaceMenuOpen = false;
       state.ui.spaceMenuOrigin = '';
-      if (isFinalePersonal) {
-        tour.setStep('portfolio-handoff');
-        openingArrivePending = true;
-      }
-      transitionToRoute(personalExitRoute(action), isFinalePersonal ? () => {
-        storyCardEl?.querySelector('[data-tour-id="tour-continue-btn"]')?.focus({ preventScroll: true });
-      } : action === 'finale:cases' ? () => {
+      transitionToRoute(personalExitRoute(action), action === 'finale:cases' ? () => {
         const picker = document.querySelector('#experience-picker');
         picker?.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'center' });
         picker?.focus({ preventScroll: true });
@@ -2459,8 +2517,21 @@ document.addEventListener('click', event => {
   }
   const portfolioLink = event.target.closest('a[data-portfolio-link]');
   if (portfolioLink) {
-    if (tour.active && tour.stepId === 'portfolio-handoff') {
-      completePortfolioHandoff({ focusProfile: false });
+    if (portfolioLink.getAttribute('aria-disabled') === 'true') {
+      event.preventDefault();
+      return;
+    }
+    if (tour.active && !tour.paused && tour.stepId === 'portfolio-handoff' && sandbox.isTutorial()) {
+      event.preventDefault();
+      if (handoffCompleting || scopeChanging || leaving) return;
+      const popup = window.open(PORTFOLIO_URL, '_blank');
+      if (!popup) {
+        showToast('浏览器拦截了新标签页，请允许弹窗后重试，或点击「继续体验」进入个人工作区。', 'warning');
+        return;
+      }
+      try { popup.opener = null; } catch {}
+      void completePortfolioHandoff({ focusProfile: false, control: portfolioLink });
+      return;
     }
     return;
   }
@@ -2765,9 +2836,7 @@ document.addEventListener('keydown', event => {
     }
   }
   if (event.key === 'Escape' && tour.active) {
-    if (tour.stepId === 'portfolio-handoff') {
-      completePortfolioHandoff({ focusProfile: true });
-    } else if (tour.showOverview || tour.showFinale) {
+    if (tour.showOverview || tour.showFinale) {
       handleAction('tour:exit');
     } else if (!tour.paused) {
       tour.pause();
@@ -2816,9 +2885,6 @@ window.addEventListener('hashchange', () => {
   if (retired || leaving) return;
   if (!isFreeMode() || scopeChanging) return;
   const dest = location.hash.slice(1);
-  if (tour.active && tour.stepId === 'portfolio-handoff' && dest !== 'profile') {
-    completePortfolioHandoff({ focusProfile: false });
-  }
   if (dest === 'chat' && !sandbox.isTutorial()) {
     const ws = sandbox.current();
     const requested = new URLSearchParams(location.search).get('job');
@@ -2875,6 +2941,10 @@ window.__JOBPILOT_BATCH__ = {
 window.__JOBPILOT_DIRECTOR__ = {
   getState: () => ({
     scope: sandbox.scope,
+    view: sandbox.view,
+    isTutorial: sandbox.isTutorial(),
+    freeMode: isFreeMode(),
+    handoffCompleting,
     route: state.route,
     tourActive: tour.active,
     tourPaused: tour.paused,
@@ -2921,7 +2991,8 @@ async function resumeTutorial() {
     const draft = await sandbox.loadDrafts(job.id);
     if (draft) {
       ws.draftCitationExpanded = Boolean(restored?.cited);
-      step = restored?.step === 'finale' && ws.draftCitationExpanded ? 'finale'
+      step = restored?.step === 'portfolio-handoff' && ws.draftCitationExpanded ? 'portfolio-handoff'
+        : restored?.step === 'finale' && ws.draftCitationExpanded ? 'finale'
         : ws.draftCitationExpanded ? 'chat-complete-ready' : 'chat-verify';
     }
   }
