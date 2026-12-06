@@ -742,19 +742,34 @@
   text-decoration: none;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 760px) {
   .finale-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
     gap: 8px;
+  }
+  .finale-actions > .btn {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding-inline: 12px;
+    border-radius: 9px;
+  }
+  .finale-actions .primary,
+  .finale-actions .finale-portfolio-link {
+    grid-column: 1 / -1;
   }
   .finale-actions .finale-portfolio-link {
     margin-inline-start: 0;
   }
-}
-
-@media (max-width: 400px) {
-  .finale-actions .primary,
-  .finale-actions .finale-portfolio-link {
-    flex: 1 1 100%;
+  .finale-actions .btn.subtle {
+    background: var(--white);
+    border-color: var(--edge);
+  }
+  .finale-actions .btn.subtle:hover:not(:disabled) {
+    background: var(--soft);
   }
 }
 
