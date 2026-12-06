@@ -206,6 +206,7 @@ export const STEPS = Object.freeze({
     region: '[data-portfolio-entry="rail"]',
     mobileRegion: '[data-portfolio-entry="mobile-nav"]',
     allowNavTarget: true,
+    skipAutoScroll: true,
     preferredSide: 'right',
     actions: 'portfolio-handoff',
   },
