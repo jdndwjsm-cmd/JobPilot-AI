@@ -1,0 +1,249 @@
+<div class="app-shell">
+<!-- Left Sidebar -->
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div aria-hidden="true" class="brand-icon">
+<svg fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewbox="0 0 24 24" width="18">
+<circle cx="12" cy="12" r="3"></circle>
+<path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"></path>
+</svg>
+</div>
+<span class="brand-title hide-on-collapse">JobPilot Agent</span>
+</div>
+<!-- Core Entry: Always Forest Green regardless of active business module or collapse state -->
+<button class="nav-primary-btn is-current" data-nav="workbench" id="nav-workbench" title="Agent 工作台">
+<span class="nav-primary-left">
+<svg fill="none" height="19" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" width="19">
+<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+</svg>
+<span class="hide-on-collapse">Agent 工作台</span>
+</span>
+<span aria-hidden="true" class="nav-primary-dot hide-on-collapse"></span>
+</button>
+<div class="nav-group-label hide-on-collapse">业务工作区</div>
+<nav aria-label="业务工作区" class="nav-list">
+<button class="nav-item" data-nav="explore" title="岗位探索">
+<span class="nav-item-left">
+<svg fill="none" height="19" stroke="currentColor" stroke-width="1.9" viewbox="0 0 24 24" width="19"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle><circle cx="12" cy="12" r="1"></circle></svg>
+<span class="hide-on-collapse">岗位探索</span>
+</span>
+</button>
+<button class="nav-item" data-nav="eval" title="岗位评估">
+<span class="nav-item-left">
+<svg fill="none" height="19" stroke="currentColor" stroke-width="1.9" viewbox="0 0 24 24" width="19"><path d="M5 20v-7M12 20V4M19 20v-11"></path></svg>
+<span class="hide-on-collapse">岗位评估</span>
+</span>
+<span class="nav-count hide-on-collapse" id="navEvalCount">10</span>
+</button>
+<button class="nav-item" data-nav="fav" title="收藏管理">
+<span class="nav-item-left">
+<svg fill="none" height="19" stroke="currentColor" stroke-width="1.9" viewbox="0 0 24 24" width="19"><path d="M6 4h12v17l-6-4-6 4V4z"></path></svg>
+<span class="hide-on-collapse">收藏管理</span>
+</span>
+<span class="nav-count hide-on-collapse" id="navFavCount">8</span>
+</button>
+<button class="nav-item" data-nav="kb" title="岗位知识库">
+<span class="nav-item-left">
+<svg fill="none" height="19" stroke="currentColor" stroke-width="1.9" viewbox="0 0 24 24" width="19"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path><path d="M9 7h7M9 11h5"></path></svg>
+<span class="hide-on-collapse">岗位知识库</span>
+</span>
+<span class="nav-count hide-on-collapse" id="navKbCount">14</span>
+</button>
+<button class="nav-item" data-nav="comm" title="沟通助手">
+<span class="nav-item-left">
+<svg fill="none" height="19" stroke="currentColor" stroke-width="1.9" viewbox="0 0 24 24" width="19"><path d="M21 12a8.5 8.5 0 0 1-8.5 8.5c-1.4 0-2.7-.3-3.9-.9L3 21l1.4-4.8A8.4 8.4 0 0 1 4 12a8.5 8.5 0 0 1 17 0z"></path></svg>
+<span class="hide-on-collapse">沟通助手</span>
+</span>
+<span class="nav-count hide-on-collapse" id="navCommCount" style="display:none;">0</span>
+</button>
+<button class="nav-item" data-nav="history" title="历史记录">
+<span class="nav-item-left">
+<svg fill="none" height="19" stroke="currentColor" stroke-width="1.9" viewbox="0 0 24 24" width="19"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+<span class="hide-on-collapse">历史记录</span>
+</span>
+</button>
+<div class="nav-divider" id="navSettingsDivider"></div>
+<button class="nav-item" data-nav="settings" title="资料与设置">
+<span class="nav-item-left">
+<svg fill="none" height="19" stroke="currentColor" stroke-width="1.9" viewbox="0 0 24 24" width="19"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+<span class="hide-on-collapse">资料与设置</span>
+</span>
+</button>
+</nav>
+<!-- Bottom-Left Local Runtime Status Zone (Read-Only Inspection -> Jumps to Settings, Never Accidental Toggle) -->
+<div class="sidebar-runtime">
+<div class="hide-on-collapse">
+<div class="runtime-head">
+<span>本地运行状态</span>
+<button class="btn-link" data-action="go-kb-settings" style="font-size:12px;">管理 ›</button>
+</div>
+<button class="runtime-row" data-action="go-kb-settings" title="前往运行与设置查看通道状态">
+<span>BOSS 岗探</span>
+<span class="runtime-val" id="sideBossState"><span class="dot dot-lg dot-gray"></span>待连接</span>
+</button>
+<button class="runtime-row" data-action="go-kb-settings" title="前往运行与设置查看通道状态">
+<span>智联岗探</span>
+<span class="runtime-val" id="sideZhilianState"><span class="dot dot-lg dot-gray"></span>待连接</span>
+</button>
+<button class="runtime-row" data-action="go-kb-settings" title="前往运行与设置查看引擎状态">
+<span>岗评引擎</span>
+<span class="runtime-val" id="sideEvalState"><span class="dot dot-lg dot-amber"></span>已暂停</span>
+</button>
+</div>
+<button class="collapse-btn" id="collapseSidebarBtn" title="收起或展开侧边栏">
+<svg fill="none" height="16" id="collapseSvg" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" width="16"><path d="M15 18l-6-6 6-6"></path></svg>
+<span class="hide-on-collapse">收起导航</span>
+</button>
+</div>
+</aside>
+<!-- Main Workspace -->
+<main class="main">
+<div id="viewRoot"></div>
+</main>
+</div>
+<!-- Dual-Pane Job Detail Modal -->
+<div aria-modal="true" class="overlay" id="dualModalOverlay" role="dialog">
+<div class="dual-modal">
+<div class="modal-head">
+<div>
+<div id="dualTitle" style="font-size:17px;font-weight:700;">岗位详情</div>
+<div class="muted" id="dualSubtitle" style="margin-top:2px;"></div>
+</div>
+<button class="btn btn-secondary btn-sm" id="closeDualBtn">关闭</button>
+</div>
+<div class="dual-body">
+<div class="dual-left" id="dualLeft"></div>
+<div class="dual-right" id="dualRight"></div>
+</div>
+<div class="modal-foot" id="dualFooter"></div>
+</div>
+</div>
+<!-- Right Slide-over Drawer -->
+<div aria-modal="true" class="drawer-overlay" id="drawerOverlay" role="dialog">
+<div class="drawer">
+<div class="modal-head">
+<div>
+<div id="drawerTitle" style="font-size:16px;font-weight:700;">详情</div>
+<div class="muted" id="drawerSubtitle" style="margin-top:2px;"></div>
+</div>
+<button class="btn btn-secondary btn-sm" id="closeDrawerBtn">关闭</button>
+</div>
+<div class="drawer-body" id="drawerBody"></div>
+<div class="modal-foot" id="drawerFooter"></div>
+</div>
+</div>
+<!-- Confirmation Modal -->
+<div aria-modal="true" class="overlay" id="confirmOverlay" role="dialog" style="z-index:75;">
+<div class="confirm-box">
+<div class="modal-head">
+<div id="confirmTitle" style="font-size:16px;font-weight:700;">人工确认</div>
+<button class="btn btn-secondary btn-sm" id="closeConfirmHeaderBtn">取消</button>
+</div>
+<div id="confirmBody" style="padding:18px 22px;"></div>
+<div class="modal-foot" id="confirmFooter"></div>
+</div>
+</div>
+<!-- C9 Import Favorites Markdown Modal -->
+<div aria-labelledby="c9ModalTitle" aria-modal="true" class="c9-overlay" id="c9ModalOverlay" role="dialog">
+<div class="c9-dialog" id="c9ModalContent"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<div id="jp-tour-root">
+<div class="jp-backdrop-layer" id="jpBackdropLayer"></div>
+<svg aria-hidden="true" id="jp-spotlight-svg">
+<defs>
+<mask id="jpSpotlightMask">
+<rect fill="white" height="100%" width="100%" x="0" y="0"></rect>
+<rect fill="black" height="0" id="jpMaskHole" rx="8" ry="8" width="0" x="0" y="0"></rect>
+</mask>
+</defs>
+<rect fill="rgba(16, 24, 20, 0.17)" height="100%" mask="url(#jpSpotlightMask)" width="100%" x="0" y="0"></rect>
+</svg>
+<div aria-hidden="true" id="jp-spotlight-ring"></div>
+<div aria-hidden="true" id="jp-beacon-dot"></div>
+<svg aria-hidden="true" id="jp-arrow-svg">
+<defs>
+<marker id="jpBronzeHead" markerheight="9" markerwidth="9" orient="auto" refx="7" refy="4.5">
+<path d="M1,1 L8,4.5 L1,8" fill="none" stroke="#945430" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</marker>
+</defs>
+<path class="jp-bronze-arrow-path" d="" id="jpBronzeArrow" marker-end="url(#jpBronzeHead)"></path>
+<path class="jp-evidence-line-path" d="" id="jpEvidenceLine" marker-end="url(#jpBronzeHead)"></path>
+</svg>
+<div aria-label="JobPilot 交互体验" aria-modal="true" class="jp-modal-wrap" id="jpModalWrap" role="dialog">
+<div class="jp-modal-card" id="jpModalCard"></div>
+</div>
+<div aria-label="步骤说明" aria-modal="false" id="jp-tour-tooltip" role="dialog"><div class="jp-tip-pointer" id="jpTipPointer" aria-hidden="true"></div>
+<div class="jp-tip-autoplay-bar" id="jpAutoplayBar"><div class="jp-tip-autoplay-fill" id="jpAutoplayFill"></div></div>
+<div class="jp-tip-inner" id="jpTooltipInner"></div>
+</div>
+<aside aria-label="体验清单" id="jp-tour-checklist">
+<h3 class="jp-cl-title">选择体验内容</h3>
+<div class="jp-cl-progress-row">
+<div class="jp-cl-track"><div class="jp-cl-fill" id="jpClFill"></div></div>
+<span class="jp-cl-pct" id="jpClPct">0%</span>
+</div>
+<div class="jp-cl-list" id="jpClList"></div>
+<div class="jp-cl-foot">
+<button class="jp-btn jp-btn-secondary" id="jpClFreeExploreBtn" style="width:100%;" type="button">自由体验</button>
+<div class="jp-cl-foot-links">
+<button class="jp-btn jp-btn-ghost" id="jpClPortfolioBtn" type="button">项目作品集 ↗</button>
+<button class="jp-btn jp-btn-ghost" id="jpClResetBtn" style="display:none;" type="button">重置进度</button>
+</div>
+</div>
+</aside>
+<button aria-label="切换体验清单" id="jp-tour-launcher" type="button">
+<span>切换体验</span>
+<span class="jp-launcher-badge" id="jpLauncherPct">0%</span>
+</button>
+<section aria-label="移动端导览" id="jp-mobile-tour">
+<div class="jpm-progress-bar" id="jpmProgressBar"></div>
+<div class="jpm-top-actions">
+<span class="jpm-ver-pill">移动版 · 匿名模拟</span>
+<button class="jpm-skip-btn" id="jpmSkipToAppBtn" type="button">直接体验 ›</button>
+</div>
+<div class="jpm-stage" id="jpmStage"></div>
+<div class="jpm-nav-row">
+<button aria-label="上一页" class="jpm-circle-btn" id="jpmPrevBtn" type="button">‹</button>
+<span class="jp-step-counter" id="jpmSlideCount">1 / 8</span>
+<button aria-label="下一页" class="jpm-circle-btn" id="jpmNextBtn" type="button">›</button>
+</div>
+<footer class="jpm-footer">
+<button class="jpm-footer-btn is-solid" id="jpmFooterTryBtn" type="button">开始体验</button>
+<button class="jpm-footer-btn is-outline" id="jpmFooterPortfolioBtn" type="button">项目作品集 ↗</button>
+</footer>
+</section>
+<header id="jp-mobile-appbar">
+<div class="jpm-appbar-left">
+<button class="jpm-appbar-btn" id="jpmMenuBtn" type="button">☰ 模块</button>
+<span class="jpm-appbar-title" id="jpmAppTitle">Agent 工作台</span>
+</div>
+<button class="jpm-appbar-btn" id="jpmOpenTourBtn" type="button">导览</button>
+</header>
+<div id="jp-mobile-drawer-backdrop"></div>
+<div id="jp-mobile-guide-sheet">
+<div class="jpm-gs-text">
+<div class="jpm-gs-title" id="jpmGsTitle">Agent 工作台</div>
+<div class="jpm-gs-desc" id="jpmGsDesc">点击「制定计划 →」查看执行方案</div>
+</div>
+<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+<button class="jp-btn jp-btn-primary" id="jpmGsActionBtn" style="height:32px;padding:0 11px;font-size:12.5px;" type="button">去评估页</button>
+<button aria-label="收起提示" class="jp-icon-btn" id="jpmGsCloseBtn" style="width:28px;height:28px;font-size:14px;" type="button">✕</button>
+</div>
+</div>
+</div>
+<div id="jp-mobile-portfolio-sheet" role="dialog" aria-modal="true" aria-labelledby="jpmPfTitle">
+      <div class="jpm-pf-card">
+        <div class="jpm-pf-head">
+          <span class="jpm-pf-title" id="jpmPfTitle">项目作品集（独立入口）</span>
+          <button type="button" class="jpm-pf-close" id="jpmPfCloseBtn" aria-label="关闭作品集说明">×</button>
+        </div>
+        <p class="jpm-pf-desc">作品集完整展示 JobPilot V2.0 的产品设计思路、Agent 工作流、RAG + Evals 评测体系与作者的实际工程贡献。</p>
+        <div class="jpm-pf-meta">当前为离线公开交互原型（匿名模拟），不发起外部跳转；正式上线后将直连作品集站点。</div>
+        <div class="jpm-pf-actions">
+          <button type="button" class="jpm-pf-btn-sec" id="jpmPfBackBtn">继续当前浏览</button>
+          <button type="button" class="jpm-pf-btn-pri" id="jpmPfEnterBtn">进入自由体验</button>
+        </div>
+      </div>
+    </div>

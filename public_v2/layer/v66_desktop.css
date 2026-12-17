@@ -1,0 +1,135 @@
+/* === Frozen V6.6-F1 Desktop B01 === */
+/* B01 candidate/question controls: desktop, scoped to approved knowledge-evaluation task layout. */
+@media(min-width:1000px){
+.p034-merged .p034-q-actions{gap:14px}
+.p034-merged .p034-q-actions button+button{padding-left:14px}
+.p034-merged .p034-cand-nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+.p034-merged .p034-cand-nav .btn-link{font-size:14px;white-space:nowrap;font-weight:600;padding:0;color:#245B43}
+.p034-merged .p034-cand-nav .btn-link:disabled,.p034-merged .p034-q-actions .btn-link:disabled{color:#87968e;cursor:not-allowed}
+.p034-merged .p034-cand-nav .p034-cand-count{border-left:1px solid #d9e2dc;border-right:1px solid #d9e2dc;padding:0 12px;white-space:nowrap;color:#46544d;font-variant-numeric:tabular-nums}
+.p034-merged .p034-cand-actions{display:flex;align-items:center;gap:12px;justify-content:flex-end}
+.p034-merged #p3ConfirmCaseViewBtn{white-space:nowrap;min-height:38px;font-size:14px;font-weight:600;color:#245B43;padding:0 4px}
+.p034-merged .p034-q-actions button:focus-visible,.p034-merged .p034-cand-nav button:focus-visible,.p034-merged #p3ConfirmCaseViewBtn:focus-visible{outline:2px solid #245B43;outline-offset:3px;border-radius:3px}
+}
+@media(min-width:769px) and (max-width:999px){.p034-cand-nav,.p034-cand-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.p034-cand-nav .btn-link{white-space:nowrap}.p034-q-actions{flex-wrap:wrap}}
+
+/* === Frozen V6.6-F1 Desktop A01 === */
+/* PUBLIC-01 case A01: desktop only. Keep real modal overlays and bronze highlight. */
+@media (min-width: 761px) {
+ body[data-jp-guide-active="true"] #jp-spotlight-svg { visibility: hidden !important; }
+ body[data-jp-guide-active="true"] #jpBackdropLayer:not(.is-blocking) { opacity: 0 !important; pointer-events:none !important; }
+ /* Do not animate the workspace as one layer: new guide content settles only. */
+ body[data-jp-guide-active="true"] .jp-guide-page-enter > * { animation: none !important; }
+ body[data-jp-guide-active="true"] .jp-tip-inner.is-anim .jp-tip-body > h3,
+ body[data-jp-guide-active="true"] .jp-tip-inner.is-anim .jp-tip-body > p,
+ body[data-jp-guide-active="true"] .jp-tip-inner.is-anim .jp-tip-foot > .jp-tip-action-cue { animation: jpCaseTipSettle .18s ease-out both; }
+ @keyframes jpCaseTipSettle { from {opacity:.96;transform:translateY(2px)} to {opacity:1;transform:translateY(0)} }
+ @media (prefers-reduced-motion: reduce) { .jp-tip-inner.is-anim * {animation:none !important;} }
+}
+button.jp-btn.jp-btn-primary:hover:not(:disabled), button.jp-btn.jp-btn-primary:focus-visible { background:var(--jp-tour-btn-primary-hover);border-color:var(--jp-tour-btn-primary-hover);color:#fff; }
+button.jp-btn.jp-btn-primary:disabled { background:#e5eae6;border-color:#d7dfd9;color:#56685d;cursor:not-allowed; }
+
+/* === Frozen V6.6-F1 Desktop B031 Motion === */
+@keyframes b031TextIn{from{opacity:.78;transform:translateY(2px)}to{opacity:1;transform:translateY(0)}} @media(prefers-reduced-motion:no-preference){body[data-b03-guide="1"] .jp-tip-inner.is-anim .jp-tip-body>h3,body[data-b03-guide="1"] .jp-tip-inner.is-anim .jp-tip-body>p{animation:b031TextIn 180ms ease-out both!important}}
+
+@media (min-width: 769px) {
+  .overlay {
+    background: rgba(16, 24, 20, 0.17) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .b02-explain{display:flex;flex-direction:column;gap:6px;background:#eaf2ed;border:1px solid #d6e3da;padding:14px 20px;border-radius:12px;margin:0 0 14px;color:#365b4a;line-height:1.55}
+  .b02-explain strong{font-size:16px;color:#205540}
+  .b02-explain span{font-size:14px}
+  .b02-explain.compact{margin:12px 0 20px;padding:12px 16px}
+  .b02-review-note{font-size:14px;color:#4e6256;padding:0 18px;line-height:1.5}
+  .p08-score .p08-gate h2{font-size:16px}
+  .p08-score .p08-gate p{font-size:13px}
+  .p08-score .p08-gate{background:transparent}
+  .p08-result .b02-explain{margin-bottom:16px}
+  .b03-run-explain{font-size:14px;color:#496254;line-height:1.6;margin:10px 0 18px}
+  body[data-b03-guide="1"] #jp-tour-tooltip{width:300px;max-width:calc(100vw - 32px)}
+  .p08-score.jp-formal-score{grid-template-columns:1.25fr 1fr 1fr}
+  .p07-options .b03-run-explain{margin:0 0 8px;color:#496254}
+  body[data-jp-guide-active="true"] #jp-tour-tooltip{width:300px;max-width:calc(100vw - 32px)}
+  body[data-jp-guide-active="true"] #jp-tour-tooltip.has-showcase{width:340px}
+  .jp-guide-stage{font-size:13px;color:#365b4a}
+}
+@keyframes jpRingPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(148, 84, 48, 0.52), 0 0 0 2px rgba(148, 84, 48, 0.14); }
+  75%  { box-shadow: 0 0 0 10px rgba(148, 84, 48, 0), 0 0 0 2px rgba(148, 84, 48, 0.14); }
+  100% { box-shadow: 0 0 0 0 rgba(148, 84, 48, 0), 0 0 0 2px rgba(148, 84, 48, 0.14); }
+}
+#jp-spotlight-ring.is-visible {
+  animation: jpRingPulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #jp-spotlight-ring.is-visible { animation: none !important; }
+  .jp-tip-inner.is-anim * { animation: none !important; }
+}
+#jp-tour-tooltip { overflow: visible !important; }
+.jp-tip-pointer {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: #f6f5f4;
+  border: 1px solid rgba(25, 58, 43, 0.16);
+  transform: rotate(45deg);
+  pointer-events: none;
+  display: none;
+  z-index: 1;
+}
+.jp-tip-pointer.is-visible { display: block; }
+.jp-tip-pointer[data-side="top"]    { border-right: none; border-bottom: none; }
+.jp-tip-pointer[data-side="bottom"] { border-left: none; border-top: none; }
+.jp-tip-pointer[data-side="left"]   { border-right: none; border-top: none; }
+.jp-tip-pointer[data-side="right"]  { border-left: none; border-bottom: none; }
+
+/* === PUBLIC-01-DESKTOP-NO-FLASH: desktop only, disable residual click flicker animations & backdrop blur === */
+@media (min-width: 769px) {
+  .jp-guide-page-enter,
+  .jp-guide-page-enter > *,
+  .jp-guide-page-enter h1,
+  .jp-guide-page-enter .page-title,
+  .jp-agent-content-enter,
+  .jp-agent-content-enter ~ .agent-band-actions,
+  .jp-modal-wrap.is-open .jp-modal-body,
+  .jp-modal-wrap.is-open .jp-modal-actions,
+  #jp-tour-checklist,
+  body[data-jp-guide-active="true"] .jp-tip-inner.is-anim .jp-tip-body > h3,
+  body[data-jp-guide-active="true"] .jp-tip-inner.is-anim .jp-tip-body > p,
+  body[data-jp-guide-active="true"] .jp-tip-inner.is-anim .jp-tip-foot > .jp-tip-action-cue,
+  body[data-b03-guide="1"] .jp-tip-inner.is-anim .jp-tip-body > h3,
+  body[data-b03-guide="1"] .jp-tip-inner.is-anim .jp-tip-body > p,
+  body[data-jp-guide-active="true"] .overlay.open .modal-head,
+  body[data-jp-guide-active="true"] .overlay.open .modal-foot,
+  body[data-jp-guide-active="true"] .overlay.open .dual-left,
+  body[data-jp-guide-active="true"] .overlay.open .dual-right {
+    animation: none !important;
+  }
+  .c9-overlay {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* === PUBLIC-01-DESKTOP-NO-FLASH-2: desktop only, stop overview 1/6 & 6/6 step switch flicker (showcase + tooltip) === */
+@media (min-width: 769px) {
+  .jp-sc-frame.is-active,
+  .jp-tip-inner.is-anim,
+  .jp-tip-inner.is-anim * {
+    animation: none !important;
+  }
+  #jp-tour-tooltip {
+    filter: none !important;
+    box-shadow: 0 6px 20px rgba(16, 24, 20, 0.14), 0 1px 4px rgba(16, 24, 20, 0.08) !important;
+  }
+}
+
+/* === PUBLIC-01-DESKTOP-NO-FLASH-3: desktop only, reserve root scrollbar gutter to stop 17px page-switch width jitter === */
+@media (min-width: 769px) {
+  html {
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+  }
+}
