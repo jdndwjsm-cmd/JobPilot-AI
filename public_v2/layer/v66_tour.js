@@ -433,6 +433,8 @@
           beforeEnter: function () {
             const backKb = document.getElementById('p3BackToKbBtn');
             if (backKb && backKb.offsetParent !== null) internalClick(backKb);
+            const idleChip = document.querySelector('#protoAgentChips [data-set-scenario="idle"]');
+            if (idleChip && !document.querySelector('#heroPlanBtn')) internalClick(idleChip);
           },
           target: '#heroPlanBtn',
           avoid: ['.f10-hero'],
@@ -519,6 +521,8 @@
         if(has('#dualModalOverlay.open'))return {...v('read-evidence',1,'理解评估依据','左侧是匹配情况和待确认问题，右侧是 JD 原文。点击底部「拟沟通」选中该岗位。','#dualFooter [data-modal-decide$=":advance"]'),avoid:['#dualModalOverlay .dual-modal'],prefer:'bottom'};
         if(!manualEvidence)return {...v('open-evidence',1,'先查看岗位评估','先理解岗位评分与匹配理由，再决定是否沟通。','button[data-open-job="'+jid+'"]'),prefer:'bottom',avoid:['.eval-list-row:first-child','.job-row:first-child','tr:first-child','.score-ring']};
         if(b.decisions[jid]!=='advance')return v('choose',2,'选中想沟通的岗位','点击拟沟通，表示将该岗位加入待确认名单。','button[data-decide="'+jid+':advance"]');
+        const rosterBtn=has('#confirmAdvanceBtn');
+        if((!rosterBtn||rosterBtn.disabled)&&b.batch.some(y=>y.jobId===jid)){manualJoined=true;return v('open-comm',4,'查看沟通名单','该岗位已在沟通名单中，进入沟通助手继续体验。','.sidebar [data-nav="comm"]');}
         return {...v('roster',3,'查看已选岗位','选岗成功后，核对名单并确认。','#confirmAdvanceBtn'),prefer:'bottom',avoid:['.eval-list-row:first-child','.job-row:first-child','.score-ring']};
       }}]
     },
@@ -552,7 +556,7 @@
           if(s.view==='history') return v('history',6,'查看历史记录','这些是已有模拟测评记录。返回测评流程继续体验。',null,'waiting');
           if(s.view==='result'){
             clearStaleToast();
-            if(s.receipt?.scopeLabel?.includes('最终独立检验') && s.ev.formal==='pass' && b02RanFormal){
+            if(s.receipt?.scopeLabel?.includes('最终独立检验') && s.ev.formal==='pass'){
               const ansEl = document.getElementById('p08Answers');
               if (ansEl && ansEl.hidden) {
                 const tog = document.getElementById('p08ToggleAnswers');
@@ -561,7 +565,10 @@
               b02ViewedAnswers = true;
               return v('result-reviewed',6,'看看 AI 找得准不准','模拟结果：10 题中 8 题全对、1 题漏找、1 题误选。已展开明细，可查看具体错在哪里。',null,'overview');
             }
-            return v('oldresult',s.ev.formal==='pass'?6:4,'查看已有测评回执','这是已保存的模拟记录，并非本次导览新跑出的结果。可返回测评流程；若正式测评名额已用完，请自由查看，不重复考试。','#p3GoEvalBtn');
+            if(s.ev.formal==='pass'){
+              return v('oldresult-done',6,'查看已有测评回执','这是已保存的模拟测评记录，可直接浏览结果或点击完成结束导览。',null,'overview');
+            }
+            return v('oldresult',4,'查看已有测评回执','这是已保存的模拟记录，并非本次导览新跑出的结果。可返回测评流程继续体验。','#p3GoEvalBtn');
           }
           if(s.view==='home'||s.view==='task'){
             if(s.ready) return v('ready',3,'进入离线测评','30 道标准题已齐备。点击开始测评，一键运行 20 题调优校准与 10 题闭卷验收。',has('#p3GoEvalFromTaskBtn')?'#p3GoEvalFromTaskBtn':'#p3GoEvalBtn');
@@ -926,7 +933,7 @@
     elArrowPath.setAttribute('d', '');
     elEvidencePath.setAttribute('d', '');
     elModalWrap.classList.remove('is-open');
-    elTooltip.classList.remove('is-open', 'has-showcase');
+    elTooltip.classList.remove('is-open', 'has-showcase', 'is-overview-tour');
     stopAutoPlay();
     clearShowcaseTimers();
   }
@@ -1122,7 +1129,7 @@
     const modalMode = ['entry1', 'closing', 'end', 'portfolio'].includes(tour.mode);
     if (!modalMode) elModalWrap.classList.remove('is-open');
     if (tour.mode !== 'step' || tour.checklistOpen) {
-      elTooltip.classList.remove('is-open', 'has-showcase');
+      elTooltip.classList.remove('is-open', 'has-showcase', 'is-overview-tour');
       elSpotSvg.classList.remove('is-visible');
       elRing.classList.remove('is-visible');
       elBeacon.classList.remove('is-visible');
@@ -1284,6 +1291,7 @@
       : '';
 
     elTooltip.classList.toggle('has-showcase', !!view.showcase);
+    elTooltip.classList.toggle('is-overview-tour', t.id === 'modules_overview');
     const showcaseHtml = view.showcase ? buildShowcaseHtml(view.showcase) : '';
     elTipInner.classList.remove('is-anim');
     elTipInner.innerHTML =
@@ -1521,6 +1529,12 @@
     const own=[...elTooltip.querySelectorAll('button'),...(!hasOpenBizModal()?[elLauncher]:[]),...document.querySelectorAll('.overlay.open #closeConfirmHeaderBtn,.overlay.open #closeConfirmBtn,.overlay.open #closeDualBtn,.drawer-overlay.open #closeDrawerBtn,.drawer-overlay.open #drawerCloseInline'),...(['agent_approval','agent_running'].includes(view.subKey)?document.querySelectorAll('[data-agent-act="cancel"]'):[])];
     return [...active,...extra,...own].filter(e=>!e.disabled&&e.getClientRects().length);
   }
+  function b03TargetUnavailable(target){
+    if(!target||!target.getClientRects().length)return true;
+    if(target.disabled||target.getAttribute('aria-disabled')==='true')return true;
+    const btns=target.querySelectorAll('button,input,select,textarea');
+    return btns.length>0&&Array.from(btns).every(b=>b.disabled||b.getAttribute('aria-disabled')==='true');
+  }
   function b03Allowed(e,view){
     const t=e.target;if(!(t instanceof Element))return false;
     if(elTooltip.contains(t))return !!t.closest('button[data-jp-act]');
@@ -1528,20 +1542,20 @@
     const target=view.target?document.querySelector(view.target):null;
     if(hasOpenBizModal()&&t.closest('.overlay.open #closeConfirmHeaderBtn,.overlay.open #closeConfirmBtn,.overlay.open #closeDualBtn,.drawer-overlay.open #closeDrawerBtn,.drawer-overlay.open #drawerCloseInline'))return true;
     if(t.closest('[data-agent-act="cancel"]')&&['agent_approval','agent_running'].includes(view.subKey))return true;
-    if(view.extraAllowed&&t.closest(view.extraAllowed))return true;if(view.mode!=='action'||!target||!target.contains(t))return false;
-    if((view.subKey||'').startsWith('label-'))return !!t.closest('#p3BtnMatch,#p3BtnMismatch,#p3BtnUnsure');
+    if(view.extraAllowed&&t.closest(view.extraAllowed))return true;
+    if(view.mode==='action'&&b03TargetUnavailable(target))return true;
+    if(view.mode!=='action'||!target||!target.contains(t))return false;
+    if((view.subKey||'').startsWith('label-'))return !!t.closest('#p3BtnMatch,#p3BtnMismatch');
     return true;
   }
   function b03Stop(e){e.preventDefault();e.stopImmediatePropagation();}
   // No visual dimming needed: this gate is independent from the painted ring.
   window.addEventListener('click',e=>{if(!isMobileViewport()&&tour.checklistOpen&&!guideInternalClick&&!elChecklist.contains(e.target)&&!elLauncher.contains(e.target))b03Stop(e);},true);
-  window.addEventListener('pointerdown',e=>{if(!b03Guided()||guideInternalClick)return;const v=b03View();if((!b03Allowed(e,v)&&!e.target.closest('.jd-text,.p3-jd-scroll,#dualRight,.c6-col-right'))||(!elTooltip.contains(e.target)&&performance.now()<b03LockUntil))b03Stop(e);},true);
+  window.addEventListener('pointerdown',e=>{if(!b03Guided()||guideInternalClick)return;const v=b03View();if(!b03Allowed(e,v)&&!e.target.closest('.jd-text,.p3-jd-scroll,#dualRight,.c6-col-right'))b03Stop(e);},true);
   window.addEventListener('click',e=>{
     if(!b03Guided()||guideInternalClick)return;
     const v=b03View();if(!b03Allowed(e,v)){b03Stop(e);return;}
-    if(elTooltip.contains(e.target)||elLauncher.contains(e.target)){if(performance.now()<b03LockUntil){b03Stop(e);return;}b03LockUntil=performance.now()+480;return;}
-    if(performance.now()<b03LockUntil){b03Stop(e);return;}
-    b03LockUntil=performance.now()+480;
+    if(elTooltip.contains(e.target)||elLauncher.contains(e.target))return;
     if(tour.activeTourId==='agent_flow'&&tour.stepIdx===2&&e.target.closest('.agent-band [data-nav="eval"], .f10-hero [data-nav="eval"]')){
       routeResume.delete('agent_flow');
       tour.completed.add('agent_flow');
@@ -1587,8 +1601,8 @@
   window.addEventListener('keydown',e=>{
     if(!b03Guided()||guideInternalClick)return;const v=b03View();
     if(e.key==='Tab'){const controls=b03Controls(v);if(!controls.length){b03Stop(e);return;}const i=controls.indexOf(document.activeElement);b03Stop(e);controls[(i+(e.shiftKey?-1:1)+controls.length)%controls.length].focus({preventScroll:true});return;}
-    if(e.key==='Escape'){if(!hasOpenBizModal())b03Stop(e);return;}
-    if((e.key==='Enter'||e.key===' ')&&(!b03Allowed(e,v)||e.repeat||performance.now()<b03LockUntil))b03Stop(e);
+    if(e.key==='Escape'){if(!hasOpenBizModal()){b03Stop(e);tour.prevStateBeforeEnd={mode:tour.mode,activeTourId:tour.activeTourId,stepIdx:tour.stepIdx};tour.mode='end';tour.checklistOpen=false;renderDesktopState();}return;}
+    if((e.key==='Enter'||e.key===' ')&&(!b03Allowed(e,v)||e.repeat))b03Stop(e);
   },true);
   window.addEventListener('contextmenu',e=>{if(b03Guided()&&!b03Allowed(e,b03View()))b03Stop(e);},true);
 
@@ -1789,8 +1803,7 @@
         }
         renderDesktopState({resume:true});
       } else if (act === 'open-portfolio') {
-        tour.prevStateBeforeEnd = { mode: tour.mode, activeTourId: tour.activeTourId, stepIdx: tour.stepIdx };
-        tour.mode = 'portfolio'; tour.checklistOpen = false; renderDesktopState();
+        openPortfolioExternal();
       }
       return;
     }
@@ -1800,11 +1813,8 @@
 
     if (e.target.closest('#sidebarPortfolioLink')) {
       e.preventDefault();
-      if (isMobileViewport()) { closeMobileDrawer(); openMobilePortfolioToast(); }
-      else {
-        tour.prevStateBeforeEnd = { mode: tour.mode, activeTourId: tour.activeTourId, stepIdx: tour.stepIdx };
-        tour.mode = 'portfolio'; tour.checklistOpen = false; renderDesktopState();
-      }
+      if (isMobileViewport()) { closeMobileDrawer(); }
+      openPortfolioExternal();
       return;
     }
 
@@ -1841,8 +1851,7 @@
     window.jpGuideLeaveKB(false);routeResume.clear();tour.mode = 'sandbox'; tour.checklistOpen = false; renderDesktopState();
   });
   document.getElementById('jpClPortfolioBtn').addEventListener('click', function () {
-    tour.prevStateBeforeEnd = { mode: tour.mode, activeTourId: tour.activeTourId, stepIdx: tour.stepIdx };
-    tour.mode = 'portfolio'; tour.checklistOpen = false; renderDesktopState();
+    openPortfolioExternal();
   });
   elClReset.addEventListener('click', function () {
     tour.completed.clear(); saveCompleted(tour.completed); renderChecklist();
@@ -1925,6 +1934,18 @@
       return window.JobPilotV66Bridge.resolvePortfolioUrl();
     }
     return 'https://www.modelscope.cn/studios/Liming1216/JobPilot-AI-Portfolio';
+  }
+
+  function openPortfolioExternal() {
+    const url = getPortfolioUrl();
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    internalClick(a);
+    a.remove();
   }
 
   function escHtml(s) {

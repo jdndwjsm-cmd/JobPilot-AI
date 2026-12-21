@@ -2480,6 +2480,9 @@
         c.human_confirmed = false;
         c.updated_at = nowIso();
       } else {
+        const initIds = Array.isArray(body.detail_ids)
+          ? [...new Set(body.detail_ids.map(Number).filter((n) => Number.isFinite(n)))]
+          : [1001];
         c = {
           id: cid,
           query: String(body.query || '新建合成检索测试题').trim(),
@@ -2487,9 +2490,12 @@
           split: String(body.split || 'dev'),
           case_revision: 1,
           human_confirmed: false,
-          candidate_queue: [
-            { detail_id: 1001, judgment: 'unlabelled', discovery_origin: 'manual_selection', note: '' },
-          ],
+          candidate_queue: initIds.map((did) => ({
+            detail_id: did,
+            judgment: 'unlabelled',
+            discovery_origin: 'manual_selection',
+            note: '',
+          })),
           queue_cursor: 0,
           relevant_detail_ids: [],
           forbidden_detail_ids: [],

@@ -5620,6 +5620,15 @@
   font-weight: 600;
 }
 .p3-btn-match:hover { background: var(--green-900); }
+.p3-btn-match.is-selected {
+  background: var(--green-900);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--green-800);
+}
+.p3-btn-match.is-selected::before,
+.p3-btn-mismatch.is-selected::before {
+  content: '✓ ';
+  font-weight: 700;
+}
 .p3-btn-mismatch {
   padding: 9px 20px;
   border-radius: 9px;
@@ -5630,6 +5639,11 @@
   font-weight: 600;
 }
 .p3-btn-mismatch:hover { background: #ede1d4; }
+.p3-btn-mismatch.is-selected {
+  background: #ede1d4;
+  border-color: #94533B;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #94533B;
+}
 .p3-btn-unsure {
   padding: 9px 18px;
   border-radius: 9px;

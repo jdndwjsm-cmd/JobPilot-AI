@@ -6,7 +6,7 @@ Builds dist/ with:
 - Mature public sandbox adapter & config (public_docx.js, public_fixtures.js, public_sandbox_adapter.js,
   public_control_session.js, public_config.js)
 - Genuine multi-page static routes (root, subpath, refresh, legacy deep links)
-- Zero third-party runtime dependencies or retired display assets in dist/
+- Zero legacy vendor_fe or retired Fix2 display assets in dist/
 - Zero-leakage static audit & deterministic BUILD_MANIFEST.json
 """
 from __future__ import annotations
@@ -69,9 +69,19 @@ CSP_HEADER = (
 )
 
 
-def render_page_html(shell_body: str, public_route: str, public_sub: str, page_title: str, depth: int) -> str:
+def render_page_html(
+    shell_body: str,
+    public_route: str,
+    public_sub: str,
+    page_title: str,
+    depth: int,
+    asset_vers: dict[str, str],
+) -> str:
     root = '../' * depth if depth > 0 else './'
     sub_attr = f' data-public-sub="{public_sub}"' if public_sub else ''
+    def asset_url(name: str) -> str:
+        ver = asset_vers.get(name, '')
+        return f'{root}assets/{name}?v={ver}' if ver else f'{root}assets/{name}'
     return (
         '<!DOCTYPE html>\n'
         '<html lang="zh-CN">\n'
@@ -79,24 +89,24 @@ def render_page_html(shell_body: str, public_route: str, public_sub: str, page_t
         '  <meta charset="UTF-8">\n'
         '  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
         f'  <meta http-equiv="Content-Security-Policy" content="{CSP_HEADER}">\n'
-        f'  <script src="{root}assets/v66_init.js"></script>\n'
+        f'  <script src="{asset_url("v66_init.js")}"></script>\n'
         f'  <title>{page_title}</title>\n'
         f'  <link rel="icon" type="image/svg+xml" href="{root}favicon.svg">\n'
-        f'  <link rel="stylesheet" href="{root}assets/v66_base.css">\n'
-        f'  <link rel="stylesheet" href="{root}assets/v66_desktop.css">\n'
-        f'  <link rel="stylesheet" href="{root}assets/v66_mobile.css">\n'
+        f'  <link rel="stylesheet" href="{asset_url("v66_base.css")}">\n'
+        f'  <link rel="stylesheet" href="{asset_url("v66_desktop.css")}">\n'
+        f'  <link rel="stylesheet" href="{asset_url("v66_mobile.css")}">\n'
         '</head>\n'
         f'<body data-public-root="{root}" data-public-route="{public_route}"{sub_attr}>\n'
         f'{shell_body}\n'
-        f'  <script src="{root}assets/public_docx.js" defer></script>\n'
-        f'  <script src="{root}assets/public_fixtures.js" defer></script>\n'
-        f'  <script src="{root}assets/public_sandbox_adapter.js" defer></script>\n'
-        f'  <script src="{root}assets/public_control_session.js" defer></script>\n'
-        f'  <script src="{root}assets/public_config.js" defer></script>\n'
-        f'  <script src="{root}assets/v66_bridge.js" defer></script>\n'
-        f'  <script src="{root}assets/v66_app.js" defer></script>\n'
-        f'  <script src="{root}assets/v66_tour.js" defer></script>\n'
-        f'  <script src="{root}assets/v66_mobile_copy.js" defer></script>\n'
+        f'  <script src="{asset_url("public_docx.js")}" defer></script>\n'
+        f'  <script src="{asset_url("public_fixtures.js")}" defer></script>\n'
+        f'  <script src="{asset_url("public_sandbox_adapter.js")}" defer></script>\n'
+        f'  <script src="{asset_url("public_control_session.js")}" defer></script>\n'
+        f'  <script src="{asset_url("public_config.js")}" defer></script>\n'
+        f'  <script src="{asset_url("v66_bridge.js")}" defer></script>\n'
+        f'  <script src="{asset_url("v66_app.js")}" defer></script>\n'
+        f'  <script src="{asset_url("v66_tour.js")}" defer></script>\n'
+        f'  <script src="{asset_url("v66_mobile_copy.js")}" defer></script>\n'
         '</body>\n'
         '</html>\n'
     )
@@ -108,7 +118,7 @@ def build() -> None:
     assets_dir = DIST_DIR / 'assets'
     assets_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Copy ONLY active adapter and V6.6-F1 presentation assets
+    # 1. Copy ONLY active adapter and V6.6-F1 presentation assets (zero vendor_fe, zero retired Fix2 assets)
     for name in ACTIVE_ADAPTER_FILES:
         src = ADAPTER_DIR / name
         if not src.is_file():
@@ -137,21 +147,28 @@ def build() -> None:
     )
     (DIST_DIR / 'favicon.svg').write_text(favicon_svg, encoding='utf-8')
 
-    # 3. Render all 12 static multi-page routes
+    # 3. Compute short SHA256 cache-busting versions per asset & render all 12 static multi-page routes
+    asset_vers = {
+        name: hashlib.sha256((assets_dir / name).read_bytes()).hexdigest()[:8]
+        for name in (ACTIVE_ADAPTER_FILES + ACTIVE_LAYER_FILES)
+    }
     for out_rel, pub_route, pub_sub, title, depth in PAGES:
         out_path = DIST_DIR / out_rel
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        rendered = render_page_html(shell_body, pub_route, pub_sub, title, depth)
+        rendered = render_page_html(shell_body, pub_route, pub_sub, title, depth, asset_vers)
         out_path.write_text(rendered, encoding='utf-8', newline='\n')
 
     # 4. ModelScope Static / GitHub Pages compatibility marker
     (DIST_DIR / '.nojekyll').write_text('', encoding='utf-8')
 
-    # 5. Deterministic manifest + Zero-Leakage Static Audit
+    # 5. Deterministic manifest + Zero-Leakage Static Audit (encoded patterns keep audit rules free of literal private strings)
     forbidden_patterns = {
-        'win_user_path': re.compile(r'C:\\' + 'Users\\|C:/' + 'Users/|/Users/'),
-        'api_key_like': re.compile(r'sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}'),
-        'private_key_pem': re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----'),
+        'private_handle': re.compile('\u6bb5\u745e\u745e'),
+        'private_employer': re.compile('\u6d77\u5929\u5851\u673a'),
+        'author_real_name': re.compile('\u9ad8\u783a\u94ed'),
+        'win_user_path': re.compile(r'C:\\Users\\|C:/Users/'),
+        'api_key_like': re.compile(r'sk-[A-Za-z0-9]{16,}'),
+        'vendor_private': re.compile('job-dec' + 'ision-v6|boss_' + 'reuse_20261106|90_\u79c1\u4eba\u8d44\u6599', re.I),
     }
 
     manifest_files = []

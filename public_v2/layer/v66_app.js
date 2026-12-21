@@ -5814,9 +5814,9 @@
           <section class="p3-card p3-cand-card">
             <div class="p3-cand-head"><div class="p034-cand-kicker"><strong>这个岗位符合要求吗？</strong><div class="p034-cand-nav"><button type="button" class="btn-link" id="p3PrevCandBtn" ${candPos<=1||p3IsFrozenLocked()||state.p3ForcedDetailId?'disabled':''}>‹ 上一岗位</button><span class="p034-cand-count">第 ${candPos} / ${queue.length} 个岗位</span><button type="button" class="btn-link" id="p3NextCandBtn" ${candPos>=queue.length||p3IsFrozenLocked()||state.p3ForcedDetailId?'disabled':''}>下一岗位 ›</button></div></div><div class="p3-cand-title">${esc(doc.title)}</div>
             <div class="p3-cand-meta"><strong>${esc(doc.company)}</strong><span><b class="p034-city">${esc(doc.city)}</b> · ${esc(doc.platform)}</span><span class="p034-source">${esc(doc.recorded_at)} · 历史岗位，在招状态未知</span></div>
-            ${isRel||isForb||isUnsure?`<div>当前判断：${isRel?'符合':isForb?'不符合':'暂不确定'}</div>`:''}</div>
+            ${isRel||isForb?`<div class="p3-cur-judgment">当前判断：${isRel?'符合':'不符合'}</div>`:''}</div>
             <div class="p034-jd"><strong>岗位描述（JD 原文）</strong><div class="p3-jd-scroll" tabindex="0">${esc(doc.jd)}</div></div>
-            <div class="p3-decision-bar"><div class="p3-decision-btns"><button class="p3-btn-match" id="p3BtnMatch" ${p3IsFrozenLocked()?'disabled':''}>符合</button><button class="p3-btn-mismatch" id="p3BtnMismatch" ${p3IsFrozenLocked()?'disabled':''}>不符合</button><button class="p3-btn-unsure" id="p3BtnUnsure" ${p3IsFrozenLocked()?'disabled':''}>暂不确定</button></div>${state.p04ReviewCase === c.case_id ? '<button class="btn btn-secondary btn-sm" id="p04ReturnSummary">返回本题答案</button>' : `<div class="p034-cand-actions"><button class="btn btn-secondary btn-sm" id="p3SearchOtherBtn" ${p3IsFrozenLocked()?'disabled':''}>查找其他岗位</button><button type="button" class="btn-link" id="p3ConfirmCaseViewBtn">核对本题答案 ›</button></div>`}</div>
+            <div class="p3-decision-bar"><div class="p3-decision-btns"><button class="p3-btn-match${isRel?' is-selected':''}" id="p3BtnMatch" aria-pressed="${isRel?'true':'false'}" ${p3IsFrozenLocked()?'disabled':''}>符合</button><button class="p3-btn-mismatch${isForb?' is-selected':''}" id="p3BtnMismatch" aria-pressed="${isForb?'true':'false'}" ${p3IsFrozenLocked()?'disabled':''}>不符合</button></div>${state.p04ReviewCase === c.case_id ? '<button class="btn btn-secondary btn-sm" id="p04ReturnSummary">返回本题答案</button>' : `<div class="p034-cand-actions"><button class="btn btn-secondary btn-sm" id="p3SearchOtherBtn" ${p3IsFrozenLocked()?'disabled':''}>查找其他岗位</button><button type="button" class="btn-link" id="p3ConfirmCaseViewBtn">核对本题答案 ›</button></div>`}</div>
           </section>` : renderP04Review(c, queue, val)}
         </div>`;
       }
@@ -5824,11 +5824,11 @@
       function renderP04Review(c, queue, val) {
         const locked = p3IsFrozenLocked();
         const ids = [...new Set([...queue, ...(c.extra_detail_ids || []), ...c.relevant_detail_ids, ...c.forbidden_detail_ids, ...c.unsure_detail_ids])];
-        const label = id => c.unsure_detail_ids.includes(id) ? '暂不确定' : c.relevant_detail_ids.includes(id) ? '符合' : c.forbidden_detail_ids.includes(id) ? '不符合' : '待判断';
-        const pending = ids.some(id => ['暂不确定','待判断'].includes(label(id)));
+        const label = id => c.relevant_detail_ids.includes(id) ? '符合' : c.forbidden_detail_ids.includes(id) ? '不符合' : '待判断';
+        const pending = ids.some(id => label(id) === '待判断');
         const checked = ids.filter(id => label(id) !== '待判断').length;
         const blocked = locked || pending || !val.complete || state.p3SimMode === 'save_fail' || state.p3SimMode === 'server_unknown';
-        const note = locked ? '本次题集已锁定，当前仅只读查看。' : state.p3SimMode === 'server_unknown' ? '暂时无法读取测评进度，当前题目暂不可确认。' : state.p3SimMode === 'save_fail' ? '保存失败，请重试。当前题目尚未确认。' : pending ? '还有岗位未确定，请查看并补充判断。' : !val.complete && !c.relevant_detail_ids.length && !c.abstain ? '如果知识库确实没有合适岗位，请在下方确认。' : !val.complete ? val.errors[0] : '';
+        const note = locked ? '本次题集已锁定，当前仅只读查看。' : state.p3SimMode === 'server_unknown' ? '暂时无法读取测评进度，当前题目暂不可确认。' : state.p3SimMode === 'save_fail' ? '保存失败，请重试。当前题目尚未确认。' : pending ? '还有岗位待判断，请查看并补充判断。' : !val.complete && !c.relevant_detail_ids.length && !c.abstain ? '如果知识库确实没有合适岗位，请在下方确认。' : !val.complete ? val.errors[0] : '';
         return `<section class="p3-card p04-review"><div class="p04-head"><strong>确认本题标准答案</strong><span>已核对 ${checked} 个岗位</span></div><p class="b02-review-note">核对刚才的人工选择。导览使用固定示例答案及模拟测评回执，不根据本次选择实时计算成绩。</p>
           ${ids.map(id => { const d = P3_CORPUS_DOCS.find(x => x.detail_id === id); const mark = label(id); return d ? `<div class="p04-row"><div><div class="p04-row-title">${esc(d.title)}</div><div class="p04-row-company">${esc(d.company)}</div></div><span class="p04-label ${mark==='符合'?'yes':mark==='不符合'?'no':'other'}">${mark}</span><button type="button" class="p04-view" data-p04-review="${id}">查看岗位 ›</button></div>` : ''; }).join('')}
           ${!c.relevant_detail_ids.length ? `<label class="p04-noanswer"><input type="checkbox" id="p04NoMatch" ${c.abstain?'checked':''} ${locked||pending||state.p3SimMode==='save_fail'||state.p3SimMode==='server_unknown'?'disabled':''}>我确认知识库里没有合适的岗位</label>` : ''}
@@ -6037,11 +6037,21 @@
         const newJD = next.querySelector('.p3-jd-scroll');
         if (oldJD.textContent !== newJD.textContent) oldJD.textContent = newJD.textContent;
         if (resetJD) oldJD.scrollTop = 0;
+        const oldBtns = card.querySelector('.p3-decision-btns');
+        const newBtns = next.querySelector('.p3-decision-btns');
+        if (oldBtns && newBtns && oldBtns.innerHTML !== newBtns.innerHTML) oldBtns.innerHTML = newBtns.innerHTML;
       }
 
       function p3EnsureAdapterCase(c, extraDetailIds) {
         const bridge = window.JobPilotV66Bridge;
         if (!bridge || typeof bridge.syncRagEval !== 'function' || !c) return { ok: true, adapterCase: null };
+        const allIds = [...new Set([
+          ...(c.candidate_queue || []),
+          ...(c.extra_detail_ids || []),
+          ...(c.relevant_detail_ids || []),
+          ...(c.forbidden_detail_ids || []),
+          ...(extraDetailIds || []),
+        ])];
         const casesRes = bridge.syncRagEval('cases');
         let ac = casesRes && casesRes.ok && casesRes.data && Array.isArray(casesRes.data.cases)
           ? casesRes.data.cases.find(x => x.id === c.case_id)
@@ -6052,67 +6062,49 @@
             query: c.query,
             category: c.category || 'technical',
             split: c.split || 'dev',
+            detail_ids: allIds,
           });
           if (dr && dr.ok === false) return dr;
           ac = dr && dr.data && dr.data.case;
           if (!ac) return { ok: false, status: 500, data: { message: '知识库测评题同步失败' } };
-          const allIds = [...new Set([
-            ...(c.candidate_queue || []),
-            ...(c.extra_detail_ids || []),
-            ...(c.relevant_detail_ids || []),
-            ...(c.forbidden_detail_ids || []),
-            ...(c.unsure_detail_ids || []),
-            ...(extraDetailIds || []),
-          ])];
-          const existingSet = new Set((ac.candidate_queue || []).map(q => q.detail_id));
-          const toAdd = allIds.filter(id => !existingSet.has(id));
-          if (toAdd.length) {
-            const qr = bridge.syncRagEval('queue-add', {
-              case_id: c.case_id,
-              detail_ids: toAdd,
-              expected_case_revision: ac.case_revision,
-            });
-            if (qr && qr.ok === false) return qr;
-            if (qr && qr.data && qr.data.case) ac = qr.data.case;
+          c._adapterRev = ac.case_revision;
+        } else {
+          c._adapterRev = ac.case_revision;
+        }
+        const existingSet = new Set((ac.candidate_queue || []).map(q => q.detail_id));
+        const toAdd = allIds.filter(id => !existingSet.has(id));
+        if (toAdd.length) {
+          const qr = bridge.syncRagEval('queue-add', {
+            case_id: c.case_id,
+            detail_ids: toAdd,
+            expected_case_revision: ac.case_revision,
+          });
+          if (qr && qr.ok === false) return qr;
+          if (qr && qr.data && qr.data.case) ac = qr.data.case;
+        }
+        const desiredMap = new Map();
+        for (const id of (c.relevant_detail_ids || [])) desiredMap.set(id, 'relevant');
+        for (const id of (c.forbidden_detail_ids || [])) desiredMap.set(id, 'forbidden');
+        const allSet = new Set(allIds);
+        for (const q of (ac.candidate_queue || [])) {
+          if (!allSet.has(q.detail_id) && (q.judgment === 'unlabelled' || q.judgment === 'uncertain')) {
+            desiredMap.set(q.detail_id, 'ordinary_negative');
           }
-          const preLabels = [
-            ...(c.relevant_detail_ids || []).map(id => [id, 'relevant']),
-            ...(c.forbidden_detail_ids || []).map(id => [id, 'forbidden']),
-            ...(c.unsure_detail_ids || []).map(id => [id, 'uncertain']),
-          ];
-          const allSet = new Set(allIds);
-          for (const q of (ac.candidate_queue || [])) {
-            if (!allSet.has(q.detail_id) && q.judgment === 'unlabelled') {
-              preLabels.push([q.detail_id, 'ordinary_negative']);
-            }
-          }
-          for (const [did, jv] of preLabels) {
+        }
+        for (const q of (ac.candidate_queue || [])) {
+          const targetJudgment = desiredMap.get(q.detail_id);
+          if (targetJudgment && q.judgment !== targetJudgment) {
             const jr = bridge.syncRagEval('item-judgment', {
               case_id: c.case_id,
-              detail_id: did,
-              judgment: jv,
+              detail_id: q.detail_id,
+              judgment: targetJudgment,
               expected_case_revision: ac.case_revision,
             });
             if (jr && jr.ok === false) return jr;
             if (jr && jr.data && jr.data.case) ac = jr.data.case;
           }
-          c._adapterRev = ac.case_revision;
-        } else {
-          if (typeof c._adapterRev !== 'number') c._adapterRev = ac.case_revision;
-          const needExtra = (extraDetailIds || []).filter(id => !(ac.candidate_queue || []).some(q => q.detail_id === id));
-          if (needExtra.length) {
-            const qr = bridge.syncRagEval('queue-add', {
-              case_id: c.case_id,
-              detail_ids: needExtra,
-              expected_case_revision: c._adapterRev,
-            });
-            if (qr && qr.ok === false) return qr;
-            if (qr && qr.data && qr.data.case) {
-              ac = qr.data.case;
-              c._adapterRev = ac.case_revision;
-            }
-          }
         }
+        c._adapterRev = ac.case_revision;
         return { ok: true, adapterCase: ac };
       }
 
@@ -6134,6 +6126,7 @@
 
       function p3ApplyDecision(c, doc, actionKind) {
         if (!c || !doc || p3IsFrozenLocked()) return;
+        if (actionKind !== 'match' && actionKind !== 'mismatch') return;
         if (state.p3SimMode === 'server_unknown') {
           state.p3LastError = '暂时无法读取测评进度，当前无法保存判断。';
           p3RefreshCandidate(c, false);
@@ -6162,7 +6155,7 @@
             p3RefreshCandidate(c, false);
             return;
           }
-          const judgmentMap = { match: 'relevant', mismatch: 'forbidden', unsure: 'uncertain' };
+          const judgmentMap = { match: 'relevant', mismatch: 'forbidden' };
           const jRes = window.JobPilotV66Bridge.syncRagEval('item-judgment', {
             case_id: c.case_id,
             detail_id: doc.detail_id,
@@ -6187,8 +6180,7 @@
         c.relevant_detail_ids = c.relevant_detail_ids.filter(x => x !== doc.detail_id);
         c.forbidden_detail_ids = c.forbidden_detail_ids.filter(x => x !== doc.detail_id);
         if (actionKind === 'match') c.relevant_detail_ids.push(doc.detail_id);
-        else if (actionKind === 'mismatch') c.forbidden_detail_ids.push(doc.detail_id);
-        else c.unsure_detail_ids.push(doc.detail_id);
+        else c.forbidden_detail_ids.push(doc.detail_id);
         if (c.human_confirmed) { c.human_confirmed = false; c.revoked_notice = true; }
         c.abstain = false;
 
@@ -6453,15 +6445,11 @@
           p3ApplyDecision(p3GetActiveCase(), p3GetCurrentDoc(p3GetActiveCase()), 'mismatch');
           return;
         }
-        if (t.id === 'p3BtnUnsure') {
-          p3ApplyDecision(p3GetActiveCase(), p3GetCurrentDoc(p3GetActiveCase()), 'unsure');
-          return;
-        }
         if (t.id === 'p3CompleteCaseBtn') {
           const c = p3GetActiveCase();
           if (!c || p3IsFrozenLocked() || state.p3SimMode === 'save_fail' || state.p3SimMode === 'server_unknown') return;
-          const reviewedIds = [...new Set([...p3GetCandidateQueue(c), ...(c.extra_detail_ids || []), ...c.relevant_detail_ids, ...c.forbidden_detail_ids, ...c.unsure_detail_ids])];
-          if (reviewedIds.some(id => c.unsure_detail_ids.includes(id) || (!c.relevant_detail_ids.includes(id) && !c.forbidden_detail_ids.includes(id)))) return;
+          const reviewedIds = [...new Set([...p3GetCandidateQueue(c), ...(c.extra_detail_ids || []), ...c.relevant_detail_ids, ...c.forbidden_detail_ids])];
+          if (reviewedIds.some(id => !c.relevant_detail_ids.includes(id) && !c.forbidden_detail_ids.includes(id))) return;
           if (!c.relevant_detail_ids.length && c.forbidden_detail_ids.length) { c.abstain = true; }
           const val = p3ValidateCase(c, P3_CASES);
           if (!val.complete) { state.p3LastError = val.errors[0]; render(); return; }

@@ -52,7 +52,11 @@ button.jp-btn.jp-btn-primary:disabled { background:#e5eae6;border-color:#d7dfd9;
   .p08-score.jp-formal-score{grid-template-columns:1.25fr 1fr 1fr}
   .p07-options .b03-run-explain{margin:0 0 8px;color:#496254}
   body[data-jp-guide-active="true"] #jp-tour-tooltip{width:300px;max-width:calc(100vw - 32px)}
-  body[data-jp-guide-active="true"] #jp-tour-tooltip.has-showcase{width:340px}
+  body[data-jp-guide-active="true"] #jp-tour-tooltip.has-showcase,body[data-jp-guide-active="true"] #jp-tour-tooltip.is-overview-tour{width:340px}
+  body[data-jp-guide-active="true"] #jp-tour-tooltip.is-overview-tour .jp-tip-foot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+  body[data-jp-guide-active="true"] #jp-tour-tooltip.is-overview-tour .jp-tip-foot [data-jp-act="step-back"]{justify-self:start}
+  body[data-jp-guide-active="true"] #jp-tour-tooltip.is-overview-tour .jp-tip-foot .jp-step-counter{justify-self:center;font-variant-numeric:tabular-nums}
+  body[data-jp-guide-active="true"] #jp-tour-tooltip.is-overview-tour .jp-tip-foot [data-jp-act="step-next"]{justify-self:end;min-width:70px;justify-content:center}
   .jp-guide-stage{font-size:13px;color:#365b4a}
 }
 @keyframes jpRingPulse {
